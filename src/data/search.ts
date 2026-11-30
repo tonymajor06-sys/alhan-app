@@ -17,7 +17,15 @@ const foldChar = (ch: string) =>
     .replace(/ة/g, 'ه')
     .toLowerCase();
 
-export const normalizeForSearch = (text: string) => [...text].map(foldChar).join('');
+// The same folding over a whole text at once (many times faster than letter by letter, and the same result)
+export const normalizeForSearch = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(IGNORED_MARKS, '')
+    .replace(/[ٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .toLowerCase();
 
 // Normalized text plus, for each of its characters, where it came from in the original (to cut snippets)
 function normalizeWithMap(text: string): { folded: string; origin: number[] } {
@@ -58,10 +66,29 @@ interface IndexEntry {
   titleSounds: string[];
   // the first words of each text (after a speaker's name), where a hymn is known by its opening
   openings: string[];
-  versions: { language: LanguageType; text: string; folded: string; origin: number[] }[];
+  // each language's text, as a number in `texts` (the "@" copies of a hymn share their texts, so each is looked at once)
+  versions: { language: LanguageType; text: number }[];
+  // the same hymn in another place (see searchHymns)
+  sameKey: string;
 }
 
+// Every different hymn text, as written and folded for searching
+const texts: { text: string; folded: string }[] = [];
+const textIds = new Map<string, number>();
+const textId = (text: string) => {
+  let id = textIds.get(text);
+  if (id === undefined) {
+    id = texts.length;
+    texts.push({ text, folded: normalizeForSearch(text) });
+    textIds.set(text, id);
+  }
+  return id;
+};
+
 let index: IndexEntry[] | null = null;
+// (while the index is built a little at a time, see prepareSearch)
+let building: IndexEntry[] = [];
+let buildNext = 0;
 let locations: Map<string, { hymn: Hymn; location: HymnLocation }> | null = null;
 
 // A hymn's id as it appears in links: a few generated ids contain spaces, which become dashes
@@ -180,33 +207,59 @@ function titleVariants(coptic: string): string[] {
   return [...new Set(variants)];
 }
 
-function buildIndex(): IndexEntry[] {
-  const groups = [
+// Every hymn in every season and deacon category, in order
+let places: { hymn: Hymn; location: HymnLocation }[] | null = null;
+const allPlaces = () =>
+  (places ??= [
     ...seasons.map((g) => ({ group: g, kind: 'hymns' as const })),
     ...deaconCategories.map((g) => ({ group: g, kind: 'responses' as const })),
-  ];
-  return groups.flatMap(({ group, kind }) =>
-    group.services.flatMap((service) =>
-      flattenHymns(service.hymns).map((hymn) => {
-        const versions = [...hymn.versions, ...(hymn.bishop ?? [])].filter((v) => v.text);
-        const { coptic } = splitTitle(hymn.title);
-        const titles = [hymn.title, displayTitle(hymn, 'ar'), ...(coptic ? titleVariants(coptic) : [])].map(normalizeForSearch);
-        return {
-          hymn,
-          location: { group, service, kind },
-          // the title as written, in Arabic, and its Coptic words in English letters ("Ⲡⲟⲩⲣⲟ" is found by "pouro")
-          titles,
-          titleSounds: [...new Set(titles.flatMap((t) => t.split(/[^a-z]+/).map(soundKey).filter((k) => k.length >= 3)))],
-          openings: hymn.versions.filter((v) => v.text).map((v) => openingOf(cleanText(v.text))),
-          // the words said in the presence of the Pope or a bishop are found too
-          versions: versions.map((v) => {
-            const text = cleanText(v.text);
-            return { language: v.language, text, ...normalizeWithMap(text) };
-          }),
-        };
-      })
-    )
-  );
+  ].flatMap(({ group, kind }) =>
+    group.services.flatMap((service) => flattenHymns(service.hymns).map((hymn) => ({ hymn, location: { group, service, kind } })))
+  ));
+
+function indexEntry({ hymn, location }: { hymn: Hymn; location: HymnLocation }): IndexEntry {
+  const versions = [...hymn.versions, ...(hymn.bishop ?? [])].filter((v) => v.text);
+  const { coptic } = splitTitle(hymn.title);
+  const titles = [hymn.title, displayTitle(hymn, 'ar'), ...(coptic ? titleVariants(coptic) : [])].map(normalizeForSearch);
+  const firstText = hymn.versions.find((v) => v.text)?.text ?? '';
+  return {
+    hymn,
+    location,
+    // the title as written, in Arabic, and its Coptic words in English letters ("Ⲡⲟⲩⲣⲟ" is found by "pouro")
+    titles,
+    titleSounds: [...new Set(titles.flatMap((t) => t.split(/[^a-z]+/).map(soundKey).filter((k) => k.length >= 3)))],
+    openings: hymn.versions.filter((v) => v.text).map((v) => openingOf(cleanText(v.text))),
+    // the words said in the presence of the Pope or a bishop are found too
+    versions: versions.map((v) => ({ language: v.language, text: textId(cleanText(v.text)) })),
+    sameKey: `${normalizeForSearch(hymn.title)}|${normalizeForSearch(firstText.slice(0, 160))}`,
+  };
+}
+
+// Index the hymns not indexed yet, for up to `ms` milliseconds (all of them when no time is given)
+function buildSome(ms = Infinity): boolean {
+  if (index) return true;
+  const all = allPlaces();
+  const until = Date.now() + ms;
+  while (buildNext < all.length) {
+    building.push(indexEntry(all[buildNext++]));
+    if (buildNext % 50 === 0 && Date.now() > until) return false;
+  }
+  index = building;
+  building = [];
+  return true;
+}
+
+export const searchIsReady = () => index !== null;
+
+// Builds the search index a little at a time, so the screen never freezes while it is made (the first search would
+// otherwise read every hymn in the app at once). Search boxes call it as they appear.
+let preparing: Promise<void> | null = null;
+export function prepareSearch(): Promise<void> {
+  if (index) return Promise.resolve();
+  return (preparing ??= new Promise<void>((resolve) => {
+    const step = () => (buildSome(12) ? resolve() : setTimeout(step, 0));
+    setTimeout(step, 0);
+  }));
 }
 
 function snippetAround(text: string, start: number, end: number): string {
@@ -234,6 +287,8 @@ const phrasePattern = (words: string[]) => wordPattern(words[0]) + words.slice(1
 // One thing the search looks for: a word, or a name with every other way it is written (see search-words.ts)
 interface Term {
   pattern: RegExp;
+  // the longest word of each way of writing it: a text without any of them is passed over without trying the pattern
+  needles: string[];
   // a title before a name (St, Anba, Abba, Pope...): it helps a hymn come first but a hymn needn't have it
   optional?: boolean;
   // the word typed, in English letters, for words that sound the same in a title
@@ -268,6 +323,7 @@ export function searchMatcher(query: string): SearchMatcher | null {
     const names = other ? [...new Set([typed.join(' '), ...other.names])] : [typed.join(' ')];
     terms.push({
       pattern: new RegExp(names.map((n) => `(?:${phrasePattern(n.split(' '))})`).join('|'), 'u'),
+      needles: [...new Set(names.map((n) => n.split(' ').reduce((a, b) => (b.length > a.length ? b : a))))],
       sound: length === 1 ? soundKey(typed[0]) : '',
       optional: length === 1 && honorifics.has(typed[0]),
     });
@@ -277,7 +333,7 @@ export function searchMatcher(query: string): SearchMatcher | null {
   return {
     words,
     terms,
-    all: (folded) => required.every((t) => t.pattern.test(folded)),
+    all: (folded) => required.every((t) => t.needles.some((n) => folded.includes(n)) && t.pattern.test(folded)),
     allBySound: (titleSounds) =>
       required.every((t) => t.sound.length >= 3 && titleSounds.some((k) => k.startsWith(t.sound))),
   };
@@ -288,59 +344,81 @@ export function searchMatcher(query: string): SearchMatcher | null {
 // titles that sound like it, then hymns that open with those words, then texts containing them as a phrase, then the rest.
 // A hymn sung in many services is one result, in its own place, with how many other places have it (alsoIn).
 // `within` keeps to one season or service.
+let lastSearch: { key: string; results: SearchResult[] } | null = null;
+
 export function searchHymns(query: string, limit = 50, within?: string): SearchResult[] {
+  const key = `${query}|${limit}|${within ?? ''}`;
+  if (lastSearch?.key === key && index) return lastSearch.results;
   const match = searchMatcher(query);
   if (!match) return [];
   const { words } = match;
-  index ??= buildIndex();
+  buildSome();
   // The words in order, allowing punctuation between them ("holy god" finds "Holy God,")
   const phrase = new RegExp(phrasePattern(words), 'u');
   // ...and at the very start, or right after an opening bracket ("Ⲡⲟⲩⲣⲟ (Hymn of Joy)" for "hymn of joy")
   const atStart = new RegExp(`(^|\\()[\\s\\p{P}]*${words.map(escapeRegExp).join('[\\s\\p{P}]+')}`, 'u');
 
-  const tiers: SearchResult[][] = [[], [], [], [], [], []];
-  for (const entry of index) {
+  // What each text holds is worked out once per search (0 not yet, 1 no, 2 yes)
+  const hasPhrase = new Uint8Array(texts.length);
+  const hasAll = new Uint8Array(texts.length);
+  const phraseIn = (id: number) =>
+    (hasPhrase[id] ||= texts[id].folded.includes(words[0]) && phrase.test(texts[id].folded) ? 2 : 1) === 2;
+  const allIn = (id: number) => (hasAll[id] ||= match.all(texts[id].folded) ? 2 : 1) === 2;
+
+  type Found = { entry: IndexEntry; tier: number; language: LanguageType | null; text: number; withPhrase: boolean };
+  const tiers: Found[][] = [[], [], [], [], [], []];
+  for (const entry of index!) {
     if (within && entry.location.group.id !== within && entry.location.service.id !== within) continue;
-    const add = (tier: number, language: LanguageType | null, snippet: string) =>
-      tiers[tier].push({ hymn: entry.hymn, location: entry.location, language, snippet, alsoIn: 0 });
     const titleStarts = entry.titles.some((t) => atStart.test(t));
     const titleTier = titleStarts ? 0 : entry.titles.some(match.all) ? 1 : match.allBySound(entry.titleSounds) ? 2 : -1;
     if (titleTier >= 0) {
-      const first = entry.versions[0];
-      add(titleTier, null, first ? snippetAround(first.text, 0, 0) : '');
+      tiers[titleTier].push({ entry, tier: titleTier, language: null, text: entry.versions[0]?.text ?? -1, withPhrase: false });
       continue;
     }
-    const withPhrase = entry.versions.find((v) => phrase.test(v.folded));
-    const version = withPhrase ?? entry.versions.find((v) => match.all(v.folded));
+    const withPhrase = entry.versions.find((v) => phraseIn(v.text));
+    const version = withPhrase ?? entry.versions.find((v) => allIn(v.text));
     if (version) {
-      const found = (withPhrase ? phrase : match.terms[0].pattern).exec(version.folded);
-      const at = found ? found.index + (found[0].length - found[0].trimStart().length) : 0;
-      const length = found ? found[0].trim().length : 0;
-      const start = version.origin[at] ?? 0;
-      const end = version.origin[at + Math.max(length, 1) - 1] ?? start;
       const opens = entry.openings.some((o) => phrase.test(o) && phrase.exec(o)!.index === o.search(/\S/));
-      add(opens ? 3 : withPhrase ? 4 : 5, version.language, snippetAround(version.text, start, end + 1));
+      const tier = opens ? 3 : withPhrase ? 4 : 5;
+      tiers[tier].push({ entry, tier, language: version.language, text: version.text, withPhrase: !!withPhrase });
     }
   }
   // One result for a hymn found in many places: its own place first, then its copies; the same words in another
   // service (a doxology sung at Vespers, Matins and Midnight) count as the same hymn
-  const isCopy = (r: SearchResult) => (r.hymn.id.includes('@') ? 1 : 0);
-  const sameHymn = (r: SearchResult) => {
-    const text = r.hymn.versions.find((v) => v.text)?.text ?? '';
-    return `${normalizeForSearch(r.hymn.title)}|${normalizeForSearch(text.slice(0, 160))}`;
-  };
-  const results: SearchResult[] = [];
-  const kept = new Map<string, SearchResult>();
+  const isCopy = (f: Found) => (f.entry.hymn.id.includes('@') ? 1 : 0);
+  const found: Found[] = [];
+  const alsoIn = new Map<string, number>();
   for (const tier of tiers) {
-    for (const result of tier.sort((a, b) => isCopy(a) - isCopy(b))) {
-      const key = sameHymn(result);
-      const first = kept.get(key);
-      if (first) first.alsoIn++;
+    for (const f of tier.sort((a, b) => isCopy(a) - isCopy(b))) {
+      const seen = alsoIn.get(f.entry.sameKey);
+      if (seen !== undefined) alsoIn.set(f.entry.sameKey, seen + 1);
       else {
-        kept.set(key, result);
-        results.push(result);
+        alsoIn.set(f.entry.sameKey, 0);
+        found.push(f);
       }
     }
   }
-  return results.slice(0, limit);
+  // Only the results shown get a snippet, cut around the words found
+  const results = found.slice(0, limit).map((f): SearchResult => {
+    const text = texts[f.text]?.text ?? '';
+    let snippet = snippetAround(text, 0, 0);
+    if (f.language) {
+      const { folded, origin } = normalizeWithMap(text);
+      const hit = (f.withPhrase ? phrase : match.terms[0].pattern).exec(folded);
+      const at = hit ? hit.index + (hit[0].length - hit[0].trimStart().length) : 0;
+      const length = hit ? hit[0].trim().length : 0;
+      const start = origin[at] ?? 0;
+      const end = origin[at + Math.max(length, 1) - 1] ?? start;
+      snippet = snippetAround(text, start, end + 1);
+    }
+    return {
+      hymn: f.entry.hymn,
+      location: f.entry.location,
+      language: f.language,
+      snippet,
+      alsoIn: alsoIn.get(f.entry.sameKey) ?? 0,
+    };
+  });
+  lastSearch = { key, results };
+  return results;
 }

@@ -1,13 +1,34 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { createAlhanStyles, languageLabels, openHymnPage, strings, withCopticFont, withoutNumber } from './alhan-ui';
 import { tapFeedback } from './haptics';
 import { displayTitle } from '../data/arabic-titles';
 import { titleLines } from '../data/hymn-titles';
-import { searchHymns, SearchResult } from '../data/search';
+import { prepareSearch, searchHymns, searchIsReady, SearchResult } from '../data/search';
 import { useAlhanColors, useThemedStyles } from '../hooks/use-alhan-colors';
 import { useSettings } from '../hooks/use-settings';
+
+// A search of the hymns that never holds up typing: the index is made in the background as the search box appears,
+// and the search runs once typing pauses. `pending` is true until the results shown are for what is typed.
+export function useHymnSearch(query: string, limit = 50, within?: string): { results: SearchResult[]; pending: boolean } {
+  const [ready, setReady] = useState(searchIsReady);
+  useEffect(() => {
+    if (ready) return;
+    let live = true;
+    prepareSearch().then(() => live && setReady(true));
+    return () => {
+      live = false;
+    };
+  }, [ready]);
+  const [settled, setSettled] = useState(query);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(query), 180);
+    return () => clearTimeout(timer);
+  }, [query]);
+  const results = useMemo(() => (ready ? searchHymns(settled, limit, within) : []), [ready, settled, limit, within]);
+  return { results, pending: !ready || settled !== query };
+}
 
 // Hymns found by a search; they open on top, so Back returns to them
 export function SearchResults({ results }: { results: SearchResult[] }) {
@@ -63,7 +84,7 @@ export function ListSearch({ within, children }: { within: string; children: Rea
   const colors = useAlhanColors();
   const styles = useThemedStyles(createAlhanStyles);
   const [query, setQuery] = useState('');
-  const results = searchHymns(query, 50, within);
+  const { results, pending } = useHymnSearch(query, 50, within);
   const hasQuery = query.trim().length >= 2;
   const textAlign = isRTL ? styles.alignRight : styles.alignLeft;
 
@@ -87,7 +108,7 @@ export function ListSearch({ within, children }: { within: string; children: Rea
       {!hasQuery ? (
         children
       ) : results.length === 0 ? (
-        <Text style={[styles.emptyText, textAlign]}>{t.noResults}</Text>
+        <Text style={[styles.emptyText, textAlign]}>{pending ? t.searching : t.noResults}</Text>
       ) : (
         <SearchResults results={results} />
       )}

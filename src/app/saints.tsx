@@ -60,7 +60,7 @@ export default function SaintsScreen() {
     </View>
   );
 
-  const results = searchSaints(query);
+  const results = useMemo(() => searchSaints(query), [query]);
   const alphabetGroups = useMemo(() => saintsByAlphabet(lang), [lang]);
 
   return (

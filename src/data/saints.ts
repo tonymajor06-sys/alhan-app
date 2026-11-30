@@ -42,18 +42,28 @@ export function nextFeast(days: [number, number][], today: number) {
   return dates.sort((a, b) => a.jdn - b.jdn)[0] ?? null;
 }
 
+// Each saint's name and story folded for searching, made once (not again at every letter typed)
+const foldedSaints = new Map<Saint, { name: string; story: string }>();
+const folded = (s: Saint) => {
+  let f = foldedSaints.get(s);
+  if (!f) {
+    f = { name: normalizeForSearch(`${s.name.en} ${s.name.ar}`), story: normalizeForSearch(`${s.story.en} ${s.story.ar}`) };
+    foldedSaints.set(s, f);
+  }
+  return f;
+};
+
 // Names, or stories when no name fits; every word of the search has to be there
 // (words found from their start, and a saint's other names: Abu Sefein is St Mercurius, see search-words.ts)
 export function searchSaints(query: string, { namesOnly = false } = {}): Saint[] {
   const match = searchMatcher(query);
   if (!match) return [];
-  const has = (text: string) => match.all(normalizeForSearch(text));
   // names with the very words typed first, then those found by another name (St Mary before "the Forty Virgins")
-  const literal = (s: Saint) => (match.words.every((w) => normalizeForSearch(`${s.name.en} ${s.name.ar}`).includes(w)) ? 0 : 1);
-  const byName = saints.filter((s) => has(`${s.name.en} ${s.name.ar}`)).sort((a, b) => literal(a) - literal(b));
+  const literal = (s: Saint) => (match.words.every((w) => folded(s).name.includes(w)) ? 0 : 1);
+  const byName = saints.filter((s) => match.all(folded(s).name)).sort((a, b) => literal(a) - literal(b));
   // a name that fits is what was meant ("philo" is St Mercurius, not St Catherine's "philosophy"); stories only when no name fits
   if (namesOnly || byName.length) return byName;
-  const byStory = saints.filter((s) => !byName.includes(s) && has(`${s.story.en} ${s.story.ar}`));
+  const byStory = saints.filter((s) => !byName.includes(s) && match.all(folded(s).story));
   return [...byName, ...byStory];
 }
 
