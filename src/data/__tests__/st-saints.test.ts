@@ -1,3 +1,4 @@
+import { hymnsForEverySaint, hymnsOfSaint, saintsInOrder, storyOfSaint } from '../calendar-day';
 import { copticToJdn, gregorianToJdn } from '../coptic-calendar';
 import { flattenHymns, seasons } from '../hymns';
 import { nextFeast } from '../saints';
@@ -45,5 +46,29 @@ describe('saint tabs', () => {
     expect(nextFeast(stSaints.michael.days, today)?.jdn).toBe(gregorianToJdn(2026, 11, 21));
     expect(nextFeast(stSaints.luke.days, today)?.jdn).toBe(copticToJdn(1744, 2, 22));
     expect(nextFeast([], today)).toBeNull();
+  });
+});
+
+describe('Hymns > Other, saint by saint', () => {
+  it('lists every saint once, in Spirit & Truth\'s order (St Mary first), each with hymns', () => {
+    expect(new Set(saintsInOrder).size).toBe(Object.keys(stSaints).length);
+    expect(saintsInOrder[0]).toBe('mary');
+    for (const id of saintsInOrder) expect(hymnsOfSaint(id).length).toBeGreaterThan(0);
+  });
+
+  it("gives a saint's hymns in the order of the lists, Veneration first", () => {
+    expect(hymnsOfSaint('michael').map((h) => h.tab)).toEqual([
+      'veneration', 'veneration', 'other-doxologies', 'other-intercessions', 'other-praxis-responses', 'other-gospel-responses', 'other-cymbals',
+    ]);
+  });
+
+  it('keeps the hymns for every saint apart', () => {
+    expect(hymnsForEverySaint().map((h) => h.tab)).toEqual(['other-doxologies', 'other-doxologies', 'other-doxologies']);
+  });
+
+  it('opens the story of a saint whose name is written differently there', () => {
+    expect(storyOfSaint('mena')?.name.en).toMatch(/Mina/);
+    expect(storyOfSaint('moses')?.name.en).toMatch(/Moses/);
+    expect(storyOfSaint('heavenly-beings')).toBeUndefined();
   });
 });

@@ -5,6 +5,7 @@ import { createAlhanStyles, goBackOrHome, ScreenShell, strings, withoutNumber } 
 import { successFeedback } from '@/components/haptics';
 import { ListSearch } from '@/components/hymn-search';
 import { ListGroup, ListRow, localDigits } from '@/components/lists';
+import { SaintList } from '@/components/saint-tab';
 import { seasonArt } from '@/constants/season-art';
 import { displayTitle } from '@/data/arabic-titles';
 import { toArabicDigits } from '@/data/coptic-calendar';
@@ -149,7 +150,14 @@ export default function SeasonScreen() {
           </Text>
         </Pressable>
       ) : null}
-      {season.id === 'other' ? <ListSearch within={season.id}>{list}</ListSearch> : list}
+      {/* Other lists the saints, each opening on a page with their Veneration, Doxology, Intercessions... */}
+      {season.id === 'other' ? (
+        <ListSearch within={season.id}>
+          <SaintList />
+        </ListSearch>
+      ) : (
+        list
+      )}
     </ScreenShell>
   );
 }

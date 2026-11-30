@@ -70,3 +70,47 @@ export function venerationsOn(month: number, day: number): { saint: Record<AppLa
 // Whether a day remembers a saint (the calendar marks it with a dot)
 export const hasSaints = (month: number, day: number) =>
   storySaintsByDay.has(dayKey(month, day)) || stSaintsByDay.has(dayKey(month, day));
+
+// ---- Hymns > Other, saint by saint ----
+
+// The saints in Spirit & Truth's order (that of its Doxologies: St Mary, the angels, St John the Baptist...), then any
+// saint found only in the other lists, in the order of those lists
+export const saintsInOrder: string[] = (() => {
+  const tabs = [...stSaintTabs.filter((t) => t.id === 'other-doxologies'), ...stSaintTabs.filter((t) => t.id !== 'other-doxologies')];
+  const order: string[] = [];
+  for (const tab of tabs) for (const hymn of tab.hymns) {
+    const id = tab.saintOf[hymn.id];
+    if (id && !order.includes(id)) order.push(id);
+  }
+  return order;
+})();
+
+// A saint's hymns, list by list in the order of Hymns > Other (Veneration, Doxology, Intercessions, Praxis Response,
+// Gospel Response, Verses of the Cymbals)
+export const hymnsOfSaint = (saintId: string): { hymn: Hymn; tab: string }[] =>
+  stSaintTabs.flatMap((tab) => tab.hymns.filter((hymn) => tab.saintOf[hymn.id] === saintId).map((hymn) => ({ hymn, tab: tab.id })));
+
+// The hymns sung for every saint (the Introduction and Conclusion of the Doxologies...)
+export const hymnsForEverySaint = (): { hymn: Hymn; tab: string }[] =>
+  stSaintTabs.flatMap((tab) => tab.hymns.filter((hymn) => !tab.saintOf[hymn.id]).map((hymn) => ({ hymn, tab: tab.id })));
+
+// The story in the app (Saints) of each of Spirit & Truth's saints whose name is written differently there, checked
+// by hand (St Mena is "St. Mina the Wonder-Worker"); the others are found by the same name on one of their days
+const STORY_OF: Record<string, string> = {
+  children: '5-3-0', 'peter-paul': '11-5-0', paul: '11-5-0', peter: '11-5-0', theodore: '11-20-0', 'theodore-anatolius': '5-12-2',
+  mercurius: '3-25-0', mena: '3-15-0', apanoub: '11-24-0', sergius: '2-10-0', cosmas: '3-22-0', apakir: '6-6-0',
+  demiana: '5-13-1', barbara: '4-8-1', severus: '6-14-0', cyril: '11-3-0', antony: '5-22-0', 'antony-paul': '5-22-0',
+  'paul-hermit': '6-2-0', 'pishoy-paul': '11-8-0', pishoy: '11-8-0', maximus: '5-17-0', moses: '10-24-0', parsouma: '13-5-3',
+  roweis: '2-21-3', takla: '12-24-1', 'three-youth': '9-10-0', habib: '12-15-1', 'pishoy-kamel': '7-12-202', eskhyron: '10-7-0',
+  libya: '6-8-900', nopher: '10-16-0', simon: '4-6-0',
+};
+
+export function storyOfSaint(saintId: string): Saint | undefined {
+  const saint = stSaints[saintId];
+  if (!saint) return undefined;
+  if (STORY_OF[saintId]) return saints.find((s) => s.id === STORY_OF[saintId]);
+  const plain = (name: string) => name.toLowerCase().replace(/^(sts?\.?|saint|the)\s+/, '').replace(/[^a-z]/g, '');
+  return saint.days
+    .flatMap(([month, day]) => storySaintsOn(month, day))
+    .find((s) => plain(s.name.en) === plain(saint.name.en));
+}
