@@ -277,7 +277,7 @@ const arabicTitles: Record<string, string> = {
   'apostles-fast': 'صوم وعيد الرسل',
   'st-mary': 'صوم السيدة العذراء وعيد صعود جسدها',
   'minor-feasts': 'الأعياد السيدية الصغرى',
-  other: 'أخرى',
+  other: 'ألحان القديسين',
   // The 3 Feasts Commemoration (the 29th of each Coptic month), one of the Minor Feasts of the Lord
   'minorfeasts-3-feasts-commemoration-vespers': 'تذكار الأعياد الثلاثة: رفع بخور عشية',
   'minorfeasts-3-feasts-commemoration-morning-praises': 'تذكار الأعياد الثلاثة: تسبحة باكر',

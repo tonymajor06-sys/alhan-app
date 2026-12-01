@@ -8406,7 +8406,7 @@ for (const tab of stSaintTabs) {
 }
 seasons.push({
   id: 'other',
-  title: `${seasons.length + 1}. Other`,
+  title: `${seasons.length + 1}. Hymns of the Saints`,
   services: stSaintTabs.map((tab) => ({ id: tab.id, title: tab.title, hymns: tab.hymns })),
 });
 // Their texts tidied (2026-11-17): a "\" Spirit & Truth leaves between lines becomes " / " as in the other verses, and
