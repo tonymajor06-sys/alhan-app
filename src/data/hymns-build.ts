@@ -9137,3 +9137,16 @@ for (const group of deaconCategories)
     }
   }
 }
+
+// ---- Alleluia (هللويا) in Arabic in English letters is spelled as in the English, "Alleluia" (the owner, 2026-11-30;
+// it was halleluia, hallelouia, halleluya and Allelouia from one source to another): "bil-alleluia", "El-alleluia" ----
+{
+  const ALLELUIA = /(?<![\p{L}'])h?all?el+(?:ou|u|o)[iy]a(?![\p{L}])/giu;
+  const spell = (found: string) => (/^[HA]/.test(found) ? 'Alleluia' : 'alleluia');
+  for (const hymn of [...seasons, ...deaconCategories].flatMap((g) => g.services.flatMap((s) => flattenHymns(s.hymns))))
+    for (const version of [...hymn.versions, ...(hymn.bishop ?? [])])
+      if (version.language === 'englishArabic' && version.text && ALLELUIA.test(version.text)) {
+        ALLELUIA.lastIndex = 0;
+        version.text = version.text.replace(ALLELUIA, spell);
+      }
+}
