@@ -5,7 +5,7 @@ import { saintsInOrder } from '@/data/calendar-day';
 
 // One saint of Hymns > Other with all of their hymns (Veneration, Doxology, Intercessions...)
 export async function generateStaticParams(): Promise<Record<string, string>[]> {
-  return ['every-saint', ...saintsInOrder].map((saint) => ({ season: 'other', saint }));
+  return saintsInOrder.map((saint) => ({ season: 'other', saint }));
 }
 
 export default function SaintScreen() {

@@ -90,10 +90,6 @@ export const saintsInOrder: string[] = (() => {
 export const hymnsOfSaint = (saintId: string): { hymn: Hymn; tab: string }[] =>
   stSaintTabs.flatMap((tab) => tab.hymns.filter((hymn) => tab.saintOf[hymn.id] === saintId).map((hymn) => ({ hymn, tab: tab.id })));
 
-// The hymns sung for every saint (the Introduction and Conclusion of the Doxologies...)
-export const hymnsForEverySaint = (): { hymn: Hymn; tab: string }[] =>
-  stSaintTabs.flatMap((tab) => tab.hymns.filter((hymn) => !tab.saintOf[hymn.id]).map((hymn) => ({ hymn, tab: tab.id })));
-
 // The story in the app (Saints) of each of Spirit & Truth's saints whose name is written differently there, checked
 // by hand (St Mena is "St. Mina the Wonder-Worker"); the others are found by the same name on one of their days
 const STORY_OF: Record<string, string> = {

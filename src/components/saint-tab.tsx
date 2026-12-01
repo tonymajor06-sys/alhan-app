@@ -6,7 +6,7 @@ import { createAlhanStyles, goBackOrHome, openHymnPage, ScreenShell } from './al
 import { ListSearch } from './hymn-search';
 import { ListGroup, ListRow, SectionHeader } from './lists';
 import { displayTitle } from '../data/arabic-titles';
-import { hymnsForEverySaint, hymnsOfSaint, saintHymnKind, saintsInOrder, storyOfSaint } from '../data/calendar-day';
+import { hymnsOfSaint, saintHymnKind, saintsInOrder, storyOfSaint } from '../data/calendar-day';
 import { formatGregorianDate, toArabicDigits } from '../data/coptic-calendar';
 import { titleLines } from '../data/hymn-titles';
 import { Hymn, seasons } from '../data/hymns';
@@ -53,7 +53,7 @@ function OrderSwitch({ order, setOrder }: { order: Order; setOrder: (order: Orde
 const openSaint = (saint: string) => router.push({ pathname: '/hymns/[season]/saint/[saint]', params: { season: 'other', saint } });
 
 // Hymns > Other: the saints (Traditional, Alphabetical or Upcoming), each opening on a page with all of their hymns,
-// "For Every Saint" first; then the lists by kind of hymn (Veneration, Other Doxologies...) as before
+// then the lists by kind of hymn (Veneration, Other Doxologies...) as before
 export function SaintList() {
   const lang = useSettings().language;
   const isRTL = lang === 'ar';
@@ -74,25 +74,22 @@ export function SaintList() {
     <>
       <OrderSwitch order={order} setOrder={setOrder} />
       <ListGroup
-        rows={[
-          <ListRow key="general" title={t.general} onPress={() => openSaint('every-saint')} />,
-          ...shown.map((id) => {
-            const next = feast(id);
-            return (
-              <ListRow
-                key={id}
-                title={stSaints[id].name[lang]}
-                sub={
-                  order === 'upcoming' && next
-                    ? `${copticDayName(next.month, next.day, lang)} · ${formatGregorianDate(next.jdn, lang)}`
-                    : dayNames(id) || null
-                }
-                audio={hymnsOfSaint(id).some(({ hymn }) => hymn.versions.some((v) => v.audio))}
-                onPress={() => openSaint(id)}
-              />
-            );
-          }),
-        ]}
+        rows={shown.map((id) => {
+          const next = feast(id);
+          return (
+            <ListRow
+              key={id}
+              title={stSaints[id].name[lang]}
+              sub={
+                order === 'upcoming' && next
+                  ? `${copticDayName(next.month, next.day, lang)} · ${formatGregorianDate(next.jdn, lang)}`
+                  : dayNames(id) || null
+              }
+              audio={hymnsOfSaint(id).some(({ hymn }) => hymn.versions.some((v) => v.audio))}
+              onPress={() => openSaint(id)}
+            />
+          );
+        })}
       />
       {other ? (
         <>
@@ -116,7 +113,7 @@ export function SaintList() {
 }
 
 // One saint of Hymns > Other with every hymn for them, by kind (Veneration, Doxology, Intercessions, Praxis Response,
-// Gospel Response, Verses of the Cymbals), and their story when the app has it. "every-saint" is the hymns for all.
+// Gospel Response, Verses of the Cymbals), and their story when the app has it.
 export function SaintPage({ saint }: { saint: string }) {
   const settings = useSettings();
   const lang = settings.language;
@@ -124,9 +121,8 @@ export function SaintPage({ saint }: { saint: string }) {
   const today = useTodayJdn();
   const t = words[lang];
   const known = stSaints[saint];
-  const everySaint = saint === 'every-saint';
 
-  if (!known && !everySaint) {
+  if (!known) {
     return (
       <ScreenShell lang={lang} title={t.notFound} onBack={goBackOrHome}>
         {null}
@@ -134,9 +130,9 @@ export function SaintPage({ saint }: { saint: string }) {
     );
   }
 
-  const hymns = everySaint ? hymnsForEverySaint() : hymnsOfSaint(saint);
-  const story = everySaint ? undefined : storyOfSaint(saint);
-  const next = known ? nextFeast(known.days, today) : null;
+  const hymns = hymnsOfSaint(saint);
+  const story = storyOfSaint(saint);
+  const next = nextFeast(known.days, today);
   // "Veneration", or "Veneration 2" for a saint's second one
   const label = (i: number) => {
     const kind = saintHymnKind[hymns[i].tab]?.[lang] ?? '';
@@ -148,7 +144,7 @@ export function SaintPage({ saint }: { saint: string }) {
   return (
     <ScreenShell
       lang={lang}
-      title={everySaint ? t.general : known.name[lang]}
+      title={known.name[lang]}
       subtitle={next ? `${copticDayName(next.month, next.day, lang)} · ${formatGregorianDate(next.jdn, lang)}` : null}
       onBack={goBackOrHome}>
       {story ? (
@@ -170,8 +166,8 @@ export function SaintPage({ saint }: { saint: string }) {
           return (
             <ListRow
               key={hymn.id}
-              title={everySaint ? main : label(i)}
-              sub={everySaint ? saintHymnKind[hymns[i].tab]?.[lang] : main}
+              title={label(i)}
+              sub={main}
               audio={hymn.versions.some((v) => v.audio)}
               onPress={() => openHymnPage(hymn.id)}
             />

@@ -1,4 +1,4 @@
-import { hymnsForEverySaint, hymnsOfSaint, saintsInOrder, storyOfSaint } from '../calendar-day';
+import { hymnsOfSaint, saintsInOrder, storyOfSaint } from '../calendar-day';
 import { copticToJdn, gregorianToJdn } from '../coptic-calendar';
 import { flattenHymns, seasons } from '../hymns';
 import { nextFeast } from '../saints';
@@ -60,10 +60,6 @@ describe('Hymns > Other, saint by saint', () => {
     expect(hymnsOfSaint('michael').map((h) => h.tab)).toEqual([
       'veneration', 'veneration', 'other-doxologies', 'other-intercessions', 'other-praxis-responses', 'other-gospel-responses', 'other-cymbals',
     ]);
-  });
-
-  it('keeps the hymns for every saint apart', () => {
-    expect(hymnsForEverySaint().map((h) => h.tab)).toEqual(['other-doxologies', 'other-doxologies', 'other-doxologies']);
   });
 
   it('opens the story of a saint whose name is written differently there', () => {
