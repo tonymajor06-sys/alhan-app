@@ -7,6 +7,7 @@ import { addArabicEnglish } from './arabic-english';
 import { openingArabicTitles } from './arabic-titles';
 import { arabicInEnglishLetters } from './arabic-in-english-letters';
 import { arsaniAudio } from './arsani-audio';
+import { addedAudio } from './added-audio';
 import { crossWatosPsali } from './cross-watos-psali';
 import { distributionConclusionVerses } from './distribution-conclusions';
 import { splitTitle } from './hymn-titles';
@@ -7677,7 +7678,8 @@ const audioLanguages: Partial<Record<LanguageType, LanguageType[]>> = {
   english: ['english'],
 };
 const allLists = [...seasons, ...deaconCategories].flatMap((g) => g.services.flatMap((s) => flattenHymns(s.hymns)));
-for (const { file, hymns: ids, language } of arsaniAudio) {
+// (and the recordings the owner added by hand, see added-audio.ts)
+for (const { file, hymns: ids, language } of [...arsaniAudio, ...addedAudio]) {
   for (const hymn of allLists) {
     const base = hymn.id.split('@')[0];
     if (!ids.includes(hymn.id) && !(ids.includes(base) && !base.startsWith('annual-'))) continue;
