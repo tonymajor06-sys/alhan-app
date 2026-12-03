@@ -62,7 +62,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "jest",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package",
+    "check-audio": "tsx scripts/check-audio.mjs"
   },
   "private": true,
   "jest": {
