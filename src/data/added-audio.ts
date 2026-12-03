@@ -14,4 +14,8 @@ export const addedAudio: { file: string; hymns: string[]; language: LanguageType
   // Ⲭⲉⲣⲉ Ⲙⲁⲣⲓⲁ ϯⲟⲩⲣⲱ (Hail to Mary), the offertory hymn: Archdeacon Arsani Sidarous, and Matthew Gundy (2026-12-03)
   { file: 'shere-maria-arsani.mp3', hymns: ['annual-liturgy-offering-hail-to-mary'], language: 'coptic' },
   { file: 'shere-maria-matthew-gundy.mp3', hymns: ['annual-liturgy-offering-hail-to-mary'], language: 'coptic' },
+  // Ⲁⲥⲡⲁⲍⲉⲥⲑⲉ ⲁⲗⲗⲏⲗⲟⲩⲥ (Greet one another with a holy kiss... Lord have mercy), before the Reconciliation (2026-12-03)
+  { file: 'greet-one-another-coptic.mp3', hymns: ['d-annual-liturgy-faithful-greet-one-another', 'rites-filling-cup-greet-one-another'], language: 'coptic' },
+  // Ⲡⲣⲟⲥⲉⲩⲝⲁⲥⲑⲉ (Pray.), the deacon's word in Vespers, Matins and the Offering of the Lamb (2026-12-03)
+  { file: 'pray-coptic.mp3', hymns: ['d-annual-vespers-pray', 'd-annual-matins-pray', 'd-annual-offering-lamb-pray'], language: 'coptic' },
 ];

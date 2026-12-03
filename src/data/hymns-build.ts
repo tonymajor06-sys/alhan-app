@@ -9152,3 +9152,19 @@ for (const group of deaconCategories)
         version.text = version.text.replace(ALLELUIA, spell);
       }
 }
+
+// ---- The recordings the owner added (added-audio.ts) again, for the hymns put in after they were first given out
+// (the rites of Rites of Grace...); a hymn that already has one is left as it is ----
+{
+  const everyHymn = [...seasons, ...deaconCategories].flatMap((g) => g.services.flatMap((s) => flattenHymns(s.hymns)));
+  for (const { file, hymns: ids, language } of addedAudio)
+    for (const hymn of everyHymn) {
+      if (!ids.includes(hymn.id)) continue;
+      // (Coptic in Arabic letters too, as the hymns given recordings earlier have it)
+      const languages = [...(audioLanguages[language] ?? []), ...(language === 'coptic' ? (['arabicCoptic'] as const) : [])];
+      for (const version of hymn.versions.filter((v) => languages.includes(v.language))) {
+        if (!version.audio) version.audio = file;
+        else if (version.audio !== file && !version.otherAudio?.includes(file)) version.otherAudio = [...(version.otherAudio ?? []), file];
+      }
+    }
+}
