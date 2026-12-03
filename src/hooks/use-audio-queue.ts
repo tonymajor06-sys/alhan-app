@@ -8,7 +8,7 @@ import { audioLoudness } from '../data/audio-loudness';
 import { LanguageType } from '../data/hymns';
 import { createAudioEngine } from './audio-engine';
 import type { AudioEngine, EngineStatus, EngineTrack } from './audio-engine-types';
-import { readSetting, writeSetting } from './settings-storage';
+import { writeSetting } from './settings-storage';
 import { getSettings } from './use-settings';
 
 export interface QueueTrack {
@@ -38,7 +38,6 @@ export interface QueueState {
   // Night listening (see playNight)
   night: boolean;
   // Where a long recording was picked up from, where it was left last time (null when it started from the beginning)
-  resumedFrom: number | null;
   // isBuffering: waiting for the recording to load or stream in, so the play button can show it is working
   status: Pick<AudioStatus, 'playing' | 'currentTime' | 'duration' | 'isBuffering'>;
 }
@@ -60,7 +59,6 @@ let state: QueueState = {
   unshuffled: null,
   rate: 1,
   night: false,
-  resumedFrom: null,
   status: { playing: false, currentTime: 0, duration: 0, isBuffering: false },
 };
 const listeners = new Set<() => void>();
@@ -138,49 +136,19 @@ const rememberLastPlayed = (track: QueueTrack) => {
   }
 };
 
-// Long recordings (the Midnight Praises, a whole liturgy) carry on where they were left, like a podcast: the place
-// is saved every few seconds and on pause, and forgotten once the recording is finished
-const POSITIONS_KEY = 'audioPositions';
-const RESUME_MIN_DURATION = 240;
-// Not worth resuming in the first or last half minute
-const RESUME_MARGIN = 30;
-const MAX_POSITIONS = 60;
-let positions: Record<string, number> = (() => {
-  try {
-    return JSON.parse(readSetting(POSITIONS_KEY) ?? '{}') as Record<string, number>;
-  } catch {
-    return {};
-  }
-})();
-let lastSaved = 0;
-const savePosition = (file: string | undefined, currentTime: number, duration: number) => {
-  if (!file || !(duration >= RESUME_MIN_DURATION)) return;
-  const finished = currentTime < RESUME_MARGIN || currentTime > duration - RESUME_MARGIN;
-  if (finished ? positions[file] === undefined : Math.abs((positions[file] ?? -1) - currentTime) < 1) return;
-  const { [file]: _old, ...rest } = positions;
-  // The newest last, so the oldest are dropped first
-  positions = finished ? rest : { ...rest, [file]: Math.round(currentTime) };
-  const keys = Object.keys(positions);
-  if (keys.length > MAX_POSITIONS) positions = Object.fromEntries(keys.slice(-MAX_POSITIONS).map((k) => [k, positions[k]]));
-  try {
-    writeSetting(POSITIONS_KEY, JSON.stringify(positions));
-  } catch {
-    // only the place is lost
-  }
-};
-const saveCurrentPosition = () => savePosition(state.tracks[state.index]?.file, state.status.currentTime, state.status.duration);
-// Waiting for the recording to load to jump to where it was left
-let pendingResume: { uid: string | undefined; at: number } | null = null;
+// Every recording starts from its beginning (the owner, 2026-12-03: no carrying on where it was left; the places saved
+// before are forgotten)
+try {
+  writeSetting('audioPositions', '{}');
+} catch {
+  // nothing was saved
+}
 
-// The queue moved to another track: show it from its start (or where it was left)
+// The queue moved to another track: show it from its start
 const showTrack = (index: number, playing: boolean) => {
   const track = state.tracks[index];
   if (!track) return;
-  saveCurrentPosition();
-  const saved = track.file ? positions[track.file] : undefined;
-  // Night listening always starts a recording from the beginning, to fade it in
-  pendingResume = saved !== undefined && !state.night ? { uid: track.uid, at: saved } : null;
-  setState({ index, resumedFrom: null, status: { playing, currentTime: 0, duration: 0, isBuffering: playing } });
+  setState({ index, status: { playing, currentTime: 0, duration: 0, isBuffering: playing } });
   rememberLastPlayed(track);
   // Night listening starts each recording silent and fades it in
   getEngine().setVolume(volumeAt(0, 0));
@@ -188,20 +156,6 @@ const showTrack = (index: number, playing: boolean) => {
 
 const onStatus = (s: EngineStatus) => {
   if (state.night) getEngine().setVolume(volumeAt(s.currentTime, s.duration));
-  const track = state.tracks[state.index];
-  // The recording has loaded (a fresh status near its start): jump to where it was left
-  if (pendingResume && pendingResume.uid === track?.uid && s.duration > 0 && s.currentTime < 5) {
-    const { at } = pendingResume;
-    pendingResume = null;
-    if (s.duration >= RESUME_MIN_DURATION && at > RESUME_MARGIN && at < s.duration - RESUME_MARGIN) {
-      getEngine().seekTo(at);
-      return setState({ resumedFrom: at, status: { ...s, currentTime: at } });
-    }
-  }
-  if (Math.abs(s.currentTime - lastSaved) >= 10) {
-    lastSaved = s.currentTime;
-    savePosition(track?.file, s.currentTime, s.duration);
-  }
   // In the background only play/pause is passed on (the screens catch up on the position when the app opens)
   if (inBackground && s.playing === state.status.playing) {
     state = { ...state, status: s };
@@ -394,7 +348,6 @@ export function queueAfterCurrent(tracks: QueueTrack[]) {
 export function togglePlay() {
   if (state.tracks.length === 0) return;
   if (state.status.playing) {
-    saveCurrentPosition();
     getEngine().pause();
     setState({ status: { ...state.status, playing: false } });
   } else {
@@ -410,9 +363,8 @@ export function seekBy(seconds: number) {
 
 export function seekTo(seconds: number) {
   if (state.tracks.length === 0) return;
-  pendingResume = null;
   getEngine().seekTo(Math.max(0, seconds));
-  setState({ resumedFrom: null, status: { ...state.status, currentTime: Math.max(0, seconds) } });
+  setState({ status: { ...state.status, currentTime: Math.max(0, seconds) } });
 }
 
 export function setPlaybackRate(rate: number) {
@@ -436,7 +388,6 @@ export function setRepeat(repeat: RepeatMode) {
 
 export function stopQueue() {
   if (!engine) return;
-  saveCurrentPosition();
   engine.stop();
   setState({ tracks: [], index: 0, origin: 'single', unshuffled: null, night: false, status: { playing: false, currentTime: 0, duration: 0, isBuffering: false } });
 }

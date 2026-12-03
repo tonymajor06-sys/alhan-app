@@ -224,50 +224,18 @@ describe('Night listening', () => {
   });
 });
 
-describe('carrying on where a long recording was left', () => {
-  const long = () => hymn('midnight', 'midnight.m4a');
-  const startedAt = () => mockEngine.seekTo.mock.calls.at(-1)?.[0];
-
-  it('picks a long recording up where it was left, and Start over goes back to the beginning', () => {
+describe('starting over', () => {
+  it('starts a long recording from its beginning every time, not where it was left', () => {
+    const long = () => hymn('midnight', 'midnight.m4a');
     playQueue([long()]);
     status(0, 1200);
     status(600, 1200);
     playQueue([hymn('a')]);
-    playQueue([long()]);
-    status(0, 1200);
-    expect(startedAt()).toBe(600);
-    expect(snapshot().resumedFrom).toBe(600);
-    seekTo(0);
-    expect(snapshot().resumedFrom).toBeNull();
-  });
-
-  it('starts from the beginning once the recording was finished', () => {
-    playQueue([long()]);
-    status(0, 1200);
-    status(1190, 1200);
-    playQueue([hymn('a')]);
     mockEngine.seekTo.mockClear();
     playQueue([long()]);
     status(0, 1200);
     expect(mockEngine.seekTo).not.toHaveBeenCalled();
-  });
-
-  it('does not resume short hymns, or in Night listening', () => {
-    playQueue([hymn('short')]);
-    status(0, 120);
-    status(60, 120);
-    playQueue([hymn('a')]);
-    mockEngine.seekTo.mockClear();
-    playQueue([hymn('short')]);
-    status(0, 120);
-    expect(mockEngine.seekTo).not.toHaveBeenCalled();
-
-    playQueue([long()]);
-    status(0, 1200);
-    status(500, 1200);
-    playNight([long()]);
-    status(0, 1200);
-    expect(mockEngine.seekTo).not.toHaveBeenCalled();
+    expect(snapshot().status.currentTime).toBe(0);
   });
 });
 

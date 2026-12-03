@@ -66,7 +66,6 @@ import {
   withCopticFont,
   withoutNumber,
 } from './alhan-ui';
-import { ResumeNote } from './resume-note';
 import { SeekBar } from './seek-bar';
 
 const SPEEDS = [0.5, 0.75, 1];
@@ -1035,7 +1034,6 @@ export function HymnReader({
                   playing={readerIsCurrent && queue.status.playing && !queue.status.isBuffering}
                   rate={queue.rate}
                 />
-                {readerIsCurrent ? <ResumeNote lang={lang} /> : null}
               </View>
             </View>
             {recordings.length > 1 ? (
