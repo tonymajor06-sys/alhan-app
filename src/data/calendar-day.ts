@@ -22,7 +22,10 @@ const dayKey = (month: number, day: number) => `${month}-${day}`;
 
 // The saints with a story, by day
 const storySaintsByDay = new Map<string, Saint[]>();
+// (the Four Incorporeal Creatures' story is in Saints, but they stay off the Calendar: the owner, 2026-11-17)
+const STORIES_NOT_ON_CALENDAR = new Set(['3-8-0']);
 for (const saint of saints) {
+  if (STORIES_NOT_ON_CALENDAR.has(saint.id)) continue;
   const key = dayKey(saint.month, saint.day);
   storySaintsByDay.set(key, [...(storySaintsByDay.get(key) ?? []), saint]);
 }
@@ -99,6 +102,10 @@ const STORY_OF: Record<string, string> = {
   'paul-hermit': '6-2-0', 'pishoy-paul': '11-8-0', pishoy: '11-8-0', maximus: '5-17-0', moses: '10-24-0', parsouma: '13-5-3',
   roweis: '2-21-3', takla: '12-24-1', 'three-youth': '9-10-0', habib: '12-15-1', 'pishoy-kamel': '7-12-202', eskhyron: '10-7-0',
   libya: '6-8-900', nopher: '10-16-0', simon: '4-6-0',
+  // added 2026-12-03 from the Coptic Synaxarium (copticchurch.net)
+  suriel: '5-27-1', 'four-creatures': '3-8-0', 'twenty-four': '3-24-0', sarapamon: '3-28-0', cyriacus: '11-15-1',
+  'george-new': '10-19-2', justina: '1-21-1', timothy: '5-23-0', hilaria: '5-21-2', constantine: '7-28-0',
+  'john-kame': '4-25-0', misael: '4-13-2', 'macarius-alexandria': '9-6-0',
 };
 
 export function storyOfSaint(saintId: string): Saint | undefined {

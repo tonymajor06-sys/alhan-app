@@ -68,3 +68,10 @@ describe('Hymns > Other, saint by saint', () => {
     expect(storyOfSaint('heavenly-beings')).toBeUndefined();
   });
 });
+
+describe('stories of the saints in Hymns of the Saints', () => {
+  it('link every saint the Synaxarium has to its story', () => {
+    for (const id of ['suriel', 'four-creatures', 'twenty-four', 'sarapamon', 'cyriacus', 'george-new', 'justina', 'timothy', 'hilaria', 'constantine', 'john-kame', 'misael', 'macarius-alexandria'])
+      expect(storyOfSaint(id)?.story.ar).toBeTruthy();
+  });
+});
