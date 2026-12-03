@@ -594,7 +594,7 @@ export const audioLoudness: Record<string, number> = {
   "nayrouz-liturgy-praxis-response.mp3": -15.5,
   "palmsunday-vespers-exposition-of-hosanna-sunday.mp3": -23.1,
   "pentecost-matins-hymn-of-the-ascension.mp3": -10.6,
-  "pioik-bread-of-life.mp3": -14.8,
+  "pioik-bread-of-life-arsani.mp3": -14.8,
   "pouro-hymn-of-joy-arsani-sidarous.m4a": -20.4,
   "pray-coptic.mp3": -9.6,
   "psalm-150-arabic.m4a": -15.4,

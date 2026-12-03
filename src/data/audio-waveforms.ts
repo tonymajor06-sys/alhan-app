@@ -594,7 +594,7 @@ export const audioWaveforms: Record<string, string> = {
   "nayrouz-liturgy-praxis-response.mp3": 'luqsspslgdffnhjtsrttungegiggrzyxxupecb9hhggjrvwvnpjdeeegefdgcade',
   "palmsunday-vespers-exposition-of-hosanna-sunday.mp3": '3kzpvwsrqpwlltpsspxplnrcorktrtndsteqtnwuvrsquuvn23333433344444bg',
   "pentecost-matins-hymn-of-the-ascension.mp3": '7jljllokionmhonpjzrstsprkmpoomrmsqruunjlllh98ihjjjksnoqjpb977fl7',
-  "pioik-bread-of-life.mp3": 'gjiswtuvvujgggijltppnrrmlhifgkzwvuwwredeegfmqorpppkmfnmjiikmgcke',
+  "pioik-bread-of-life-arsani.mp3": 'vwsutvujhgfijgsqmpprrljhifghzxtvtyvjdefeggnporoqolmhllmjgillfcld',
   "pouro-hymn-of-joy-arsani-sidarous.m4a": 'eecfgjlnsiikkrrphhiglnzrillinsjfjiiluqjiljuqlhnkoqrxfiggmnonnlnk',
   "pray-coptic.mp3": 'uxtxwwuzwkntwppmssnqrqr8fprtqb5jklonmplornnmmqkjii31jlmlied98420',
   "psalm-150-arabic.m4a": 'rmjtrksmonlnaol4itnphitrisevk9islv8asvj7jtyusk9cbztus88cxvrws79c',

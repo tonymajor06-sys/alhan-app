@@ -5,10 +5,11 @@ import type { LanguageType } from './hymns';
 // already has a recording keeps it and gets this one as another recording to choose.
 // `first`: it plays first, before the recordings the hymn already has (which stay as others to choose)
 export const addedAudio: { file: string; hymns: string[]; language: LanguageType; first?: boolean }[] = [
-  // Ⲡⲓⲱⲓⲕ ⲛ̀ⲧⲉ ⲡ̀ⲱⲛϧ (The Bread of Life), Distribution (2026-12-03)
+  // Ⲡⲓⲱⲓⲕ ⲛ̀ⲧⲉ ⲡ̀ⲱⲛϧ (The Bread of Life), Distribution: Archdeacon Arsani Sidarous (2026-12-03; its first 21 seconds, before
+  // he begins the hymn, cut at the owner's request)
   // (the same hymn in the other seasons' Distributions too)
   {
-    file: 'pioik-bread-of-life.mp3',
+    file: 'pioik-bread-of-life-arsani.mp3',
     hymns: ['annual-distribution-pi-oik', ...['nativity-fast-distribution', 'theophany-distribution', 'jonah-distribution', 'lent-weekend', 'apostles-distribution', 'stmary-distribution'].map((g) => `annual-distribution-pi-oik@${g}`)],
     language: 'coptic',
   },
