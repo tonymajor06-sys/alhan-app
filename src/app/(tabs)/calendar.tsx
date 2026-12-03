@@ -269,14 +269,16 @@ export default function CalendarScreen() {
                   <View
                     style={[
                       styles.day,
-                      ev?.kind === 'fast' && styles.dayFast,
                       ev && ev.kind !== 'fast' && styles.dayFeast,
                       isToday && styles.dayToday,
                       isSelected && styles.daySelected,
                     ]}>
                     <Text style={[styles.dayNumber, isToday && styles.dayNumberToday]}>{n(c.day)}</Text>
                     <Text style={[styles.dayGregorian, isToday && styles.dayNumberToday]}>{n(jdnToGregorian(jdn).day)}</Text>
-                    <View style={[styles.saintDot, saintDay && { backgroundColor: isToday ? colors.onGold : colors.gold }]} />
+                    <View style={[styles.marks, rowDirection]}>
+                      {ev?.kind === 'fast' ? <View style={[styles.fastBar, isToday && { backgroundColor: colors.onGold }]} /> : null}
+                      {saintDay ? <View style={[styles.saintDot, { backgroundColor: isToday ? colors.onGold : colors.gold }]} /> : null}
+                    </View>
                   </View>
                 </Pressable>
               );
@@ -289,7 +291,7 @@ export default function CalendarScreen() {
               <Text style={styles.legendText}>{t.feast}</Text>
             </View>
             <View style={[styles.legendItem, rowDirection]}>
-              <View style={[styles.legendSwatch, styles.dayFast]} />
+              <View style={styles.fastBar} />
               <Text style={styles.legendText}>{t.fast}</Text>
             </View>
             <View style={[styles.legendItem, rowDirection]}>
@@ -297,7 +299,6 @@ export default function CalendarScreen() {
               <Text style={styles.legendText}>{t.saintDay}</Text>
             </View>
           </View>
-          <Text style={styles.holdHint}>{t.holdHint}</Text>
         </View>
 
         {/* The day */}
@@ -486,7 +487,8 @@ export default function CalendarScreen() {
 
 const createStyles = (colors: AlhanPalette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: 16 },
+  // On an iPad or a computer the calendar stays a column of a readable size in the middle (a phone is narrower)
+  content: { paddingHorizontal: 16, width: '100%', maxWidth: 560, alignSelf: 'center' },
   row: { flexDirection: 'row' },
   rowReverse: { flexDirection: 'row-reverse' },
   alignLeft: { textAlign: 'left' },
@@ -594,7 +596,7 @@ const createStyles = (colors: AlhanPalette) => StyleSheet.create({
   monthSubtitle: { fontSize: 12, color: colors.muted, marginTop: 1 },
   grid: { flexWrap: 'wrap' },
   weekdayCell: { width: `${100 / 7}%`, paddingVertical: 4 },
-  cell: { width: `${100 / 7}%`, aspectRatio: 1.3, padding: 1.5 },
+  cell: { width: `${100 / 7}%`, aspectRatio: 1.3, minHeight: 50, padding: 1.5 },
   weekday: {
     textAlign: 'center',
     fontSize: 11,
@@ -610,18 +612,19 @@ const createStyles = (colors: AlhanPalette) => StyleSheet.create({
     borderColor: 'transparent',
   },
   dayFeast: { backgroundColor: colors.goldSoft },
-  dayFast: { backgroundColor: colors.fastSoft },
   dayToday: { backgroundColor: colors.gold },
   daySelected: { borderColor: colors.text },
-  dayNumber: { fontSize: 15, lineHeight: 18, fontWeight: '700', color: colors.text },
-  dayGregorian: { fontSize: 9, lineHeight: 11, color: colors.muted },
-  saintDot: { width: 4, height: 4, borderRadius: 2, marginTop: 1, backgroundColor: 'transparent' },
+  dayNumber: { fontSize: 17, lineHeight: 20, fontWeight: '700', color: colors.text },
+  dayGregorian: { fontSize: 11, lineHeight: 13, fontWeight: '500', color: colors.muted },
+  // a fast is a short bar under the day, a saint a dot beside it
+  marks: { height: 6, marginTop: 2, alignItems: 'center', gap: 3 },
+  fastBar: { width: 14, height: 4, borderRadius: 2, backgroundColor: colors.fast },
+  saintDot: { width: 5, height: 5, borderRadius: 2.5 },
   dayNumberToday: { color: colors.onGold },
   legend: { gap: 14, justifyContent: 'center', marginTop: 6 },
   legendItem: { alignItems: 'center', gap: 6 },
   legendSwatch: { width: 14, height: 14, borderRadius: 4 },
   legendText: { fontSize: 12, color: colors.muted },
-  holdHint: { fontSize: 12, color: colors.muted, textAlign: 'center', marginTop: 4 },
 
   reminderRow: { marginBottom: 22 },
   reminderRowOn: { borderColor: colors.gold },

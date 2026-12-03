@@ -75,11 +75,9 @@ Several assistants (Claude Code, Antigravity) work in this repo. Commit finished
 - **No ads** for now (removed 2026-10-13; the old setup is in commit aae287c). Donations go through the box in `src/components/donation-box.tsx` (links in `src/constants/donate.ts`). Never call donations tax-deductible.
 - **Website:** https://copticpsalmody.com is a Cloudflare Worker. Publish with `rm -rf dist && NODE_OPTIONS='--require ./scripts/limit-open-files.cjs' npx expo export -p web && npx wrangler deploy` (the `&&` matters: without the script the export fails with EMFILE, leaving a partial dist).
 
-## Releases: every other Friday (from 2026-11-13)
+## Releases: only when the owner says
 
-The app (iOS for now) and the website are updated together every other Friday: 2026-11-13, 11-27, 12-11, 12-25, 2027-01-08, and every 14 days after. Work in between is committed and pushed as usual; nothing goes to the stores or the website in between unless the owner asks (an urgent fix).
-
-**Nothing is sent out without the owner's approval, on release Fridays too.** Prepare everything (steps 1 to 3 and the build), then show the owner what is in the release and ask. Only after the owner says yes: submit the build, publish the website, tag. Never use `--auto-submit`.
+There is no release schedule (the every-other-Friday plan was dropped 2026-12-03). Work is committed and pushed as usual; nothing goes to the App Store or the website, and no build is made for them, until the owner says to release. Don't mention release dates to the owner. When the owner asks for a release, follow these steps, and show what is in it before submitting. Never use `--auto-submit`.
 
 1. `git pull`, then `npx expo lint`, `npx tsc --noEmit` and `npx jest`; nothing goes out with a failure.
 2. New recordings: `node scripts/upload-audio-r2.mjs`, then `node scripts/audio-waveforms.mjs` (waveforms and Night listening's loudness).
