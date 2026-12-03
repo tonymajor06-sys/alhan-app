@@ -7679,12 +7679,12 @@ const audioLanguages: Partial<Record<LanguageType, LanguageType[]>> = {
 };
 const allLists = [...seasons, ...deaconCategories].flatMap((g) => g.services.flatMap((s) => flattenHymns(s.hymns)));
 // (and the recordings the owner added by hand, see added-audio.ts)
-for (const { file, hymns: ids, language } of [...arsaniAudio, ...addedAudio]) {
+for (const { file, hymns: ids, language, first } of [...arsaniAudio, ...addedAudio] as { file: string; hymns: string[]; language: LanguageType; first?: boolean }[]) {
   for (const hymn of allLists) {
     const base = hymn.id.split('@')[0];
     if (!ids.includes(hymn.id) && !(ids.includes(base) && !base.startsWith('annual-'))) continue;
     for (const version of hymn.versions.filter((v) => audioLanguages[language]?.includes(v.language))) {
-      if (ids.includes(hymn.id) && hymn.id.includes('@')) {
+      if (first || (ids.includes(hymn.id) && hymn.id.includes('@'))) {
         if (version.audio && version.audio !== file) {
           version.otherAudio = [version.audio, ...(version.otherAudio ?? []).filter((f) => f !== file)];
         }
@@ -9157,9 +9157,9 @@ for (const group of deaconCategories)
 // (the rites of Rites of Grace...); a hymn that already has one is left as it is ----
 {
   const everyHymn = [...seasons, ...deaconCategories].flatMap((g) => g.services.flatMap((s) => flattenHymns(s.hymns)));
-  for (const { file, hymns: ids, language } of addedAudio)
+  for (const { file, hymns: ids, language, first } of addedAudio)
     for (const hymn of everyHymn) {
-      if (!ids.includes(hymn.id)) continue;
+      if (!ids.includes(hymn.id) || first) continue;
       // (Coptic in Arabic letters too, as the hymns given recordings earlier have it)
       const languages = [...(audioLanguages[language] ?? []), ...(language === 'coptic' ? (['arabicCoptic'] as const) : [])];
       for (const version of hymn.versions.filter((v) => languages.includes(v.language))) {
