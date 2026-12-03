@@ -117,7 +117,9 @@ export const arsaniAudio: { file: string; hymns: string[]; language: LanguageTyp
   // Nim Ghar
   { file: "arsani-051-nim-ghar-i-i.m4a", hymns: ["annual-midnight-sunday-theotokia-part-16", "annual-vesper-praises-sunday-theotokia-part-16"], language: "coptic" },
   // Shere Maria
-  { file: "arsani-053-shere-maria.m4a", hymns: ["annual-liturgy-offering-hail-to-mary"], language: "coptic" },
+  // (the same recording as liturgy-offering-hail-to-mary-arabic.m4a, in Arabic, which Hail to Mary already has: it showed
+  // twice, once as Coptic; the owner, 2026-12-03)
+  { file: "arsani-053-shere-maria.m4a", hymns: [], language: "arabic" },
   // Fourth Hoas
   { file: "arsani-054-fourth-hoas-siarous.m4a", hymns: ["annual-midnight-fourth-canticle", "annual-vesper-praises-sunday-fourth-canticle", "annual-vesper-praises-monday-fourth-canticle", "annual-vesper-praises-tuesday-fourth-canticle", "annual-vesper-praises-wednesday-fourth-canticle", "annual-vesper-praises-thursday-fourth-canticle", "annual-vesper-praises-friday-fourth-canticle", "annual-vesper-praises-saturday-fourth-canticle"], language: "coptic" },
   // Palm Sunday Vespers Adam Exposition (Score 42.50)
