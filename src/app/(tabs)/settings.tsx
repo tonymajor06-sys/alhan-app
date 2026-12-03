@@ -17,6 +17,7 @@ import {
   updateSettings,
   useSettings,
 } from '@/hooks/use-settings';
+import { stSaints } from '@/data/st-saints';
 import { requestReminderPermission } from '@/notifications/feast-reminders';
 
 const strings = {
@@ -24,7 +25,6 @@ const strings = {
     title: 'Settings',
     subtitle: 'How the app and the hymns look',
     language: 'App language',
-    theme: 'Appearance',
     themes: { system: 'Automatic', light: 'Light', dark: 'Dark' } as Record<ThemeChoice, string>,
     titles: 'Hymn names',
     titleStyles: { both: 'Name + Coptic', english: 'Name only', coptic: 'Coptic only' } as Record<TitleStyle, string>,
@@ -34,7 +34,13 @@ const strings = {
     automaticHint: 'Coptic when the app is in English, Arabic when it is in Arabic.',
     textSize: 'Text size',
     sampleVerse: 'We worship the Father and the Son, and the Holy Spirit.',
-    reading: 'Reading',
+    reading: 'Reading and listening',
+    notifications: 'Notifications',
+    look: 'Look',
+    mySaints: 'Saints to be reminded of',
+    mySaintsAll: 'Every saint with a Veneration',
+    mySaintsNone: 'No saints chosen yet',
+    mySaintsChosen: (names: string[]) => (names.length > 2 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(' and ')),
     sideBySide: 'Two languages side by side',
     sideBySideHint: 'Verse by verse, next to its translation',
     playNext: 'Play the next hymn',
@@ -42,14 +48,13 @@ const strings = {
     reminders: 'Feast reminders',
     remindersHint: 'A notification the evening before each feast and fast',
     saintReminders: "Saints' days",
-    saintRemindersHint: 'A notification in the morning when a saint with a Veneration is remembered, with the Coptic date',
+    saintRemindersHint: "A notification in the morning of a saint's day, with the Coptic date",
     about: 'About',
     support: 'Support and feedback',
     privacy: 'Privacy Policy',
     offline: 'Offline',
     downloads: 'Downloaded recordings',
     remindersDenied: 'Notifications are turned off for Coptic Psalmody. You can allow them in your phone’s settings.',
-    kids: 'Kids',
     kidMode: 'Kids mode',
     kidModeHint: "Big, easy buttons on Home for today's hymns, deacon responses and Bible stories",
   },
@@ -57,7 +62,6 @@ const strings = {
     title: 'الإعدادات',
     subtitle: 'شكل التطبيق والألحان',
     language: 'لغة التطبيق',
-    theme: 'المظهر',
     themes: { system: 'تلقائي', light: 'فاتح', dark: 'داكن' } as Record<ThemeChoice, string>,
     titles: 'أسماء الألحان',
     titleStyles: { both: 'الاسم + القبطي', english: 'الاسم فقط', coptic: 'القبطي فقط' } as Record<TitleStyle, string>,
@@ -67,7 +71,13 @@ const strings = {
     automaticHint: 'بالقبطي عندما يكون التطبيق بالإنجليزية، وبالعربي عندما يكون بالعربية.',
     textSize: 'حجم الخط',
     sampleVerse: 'نسجد للآب والابن والروح القدس.',
-    reading: 'القراءة',
+    reading: 'القراءة والاستماع',
+    notifications: 'الإشعارات',
+    look: 'الشكل',
+    mySaints: 'القديسون للتذكير',
+    mySaintsAll: 'كل قديس له تمجيد',
+    mySaintsNone: 'لم تختر قديسين بعد',
+    mySaintsChosen: (names: string[]) => (names.length > 2 ? `${names.slice(0, 2).join('، ')} و${names.length - 2} آخرون` : names.join(' و')),
     sideBySide: 'لغتان جنباً إلى جنب',
     sideBySideHint: 'كل مقطع بجانب ترجمته',
     playNext: 'تشغيل اللحن التالي',
@@ -75,14 +85,13 @@ const strings = {
     reminders: 'تذكير بالأعياد',
     remindersHint: 'رسالة تذكير مساء اليوم السابق لكل عيد وصوم',
     saintReminders: 'أعياد القديسين',
-    saintRemindersHint: 'رسالة صباح يوم تذكار قديس له تمجيد، مع التاريخ القبطي',
+    saintRemindersHint: 'رسالة صباح يوم تذكار القديس، مع التاريخ القبطي',
     about: 'عن التطبيق',
     support: 'الدعم والملاحظات',
     privacy: 'سياسة الخصوصية',
     offline: 'بدون إنترنت',
     downloads: 'التسجيلات المحفوظة',
     remindersDenied: 'الإشعارات متوقفة لتطبيق التسبحة القبطية. يمكنك السماح بها من إعدادات الهاتف.',
-    kids: 'الأطفال',
     kidMode: 'وضع الأطفال',
     kidModeHint: 'أزرار كبيرة وسهلة في الشاشة الرئيسية لألحان اليوم ومردات الشماس وقصص الكتاب المقدس',
   },
@@ -145,12 +154,15 @@ export default function SettingsScreen() {
     </Pressable>
   );
 
-  const linkRow = (label: string, href: '/support' | '/privacy' | '/downloads', first = false) => (
+  const linkRow = (label: string, href: '/support' | '/privacy' | '/downloads' | '/my-saints', first = false, hint?: string) => (
     <Pressable
       onPress={() => router.push(href)}
       accessibilityRole="link"
       style={({ pressed }) => [styles.switchRow, rowDirection, !first && styles.divider, pressed && styles.pressed]}>
-      <Text style={[styles.switchLabel, shared.rowTextWrap, textAlign]}>{label}</Text>
+      <View style={shared.rowTextWrap}>
+        <Text style={[styles.switchLabel, textAlign]}>{label}</Text>
+        {hint ? <Text style={[styles.switchHint, textAlign]}>{hint}</Text> : null}
+      </View>
       <Text style={styles.switchHint}>{rtl ? '‹' : '›'}</Text>
     </Pressable>
   );
@@ -189,6 +201,9 @@ export default function SettingsScreen() {
       : { main: t.sampleName, coptic: settings.titleStyle === 'both' ? SAMPLE_COPTIC : null };
 
   const kids = settings.kidMode;
+  const chosenNames = settings.mySaints.filter((id) => stSaints[id]).map((id) => stSaints[id].name[lang]);
+  const mySaintsHint =
+    settings.saintRemindersFor === 'all' ? t.mySaintsAll : chosenNames.length ? t.mySaintsChosen(chosenNames) : t.mySaintsNone;
 
   const hymnLanguages: { key: LanguageType | null; label: string }[] = [{ key: null, label: t.automatic }, ...languageLabels[lang]];
 
@@ -204,63 +219,6 @@ export default function SettingsScreen() {
           lang,
           (language) => updateSettings({ language })
         )
-      )}
-
-      {section(
-        t.kids,
-        <View style={styles.group}>{switchRow(t.kidMode, t.kidModeHint, kids, () => updateSettings({ kidMode: !kids }), true)}</View>,
-      )}
-
-      {section(
-        t.theme,
-        segmented<ThemeChoice>(
-          (['system', 'light', 'dark'] as ThemeChoice[]).map((value) => ({ value, label: t.themes[value] })),
-          settings.theme,
-          (theme) => updateSettings({ theme })
-        )
-      )}
-
-      {section(
-        t.titles,
-        <>
-          {segmented<TitleStyle>(
-            (['both', 'english', 'coptic'] as TitleStyle[]).map((value) => ({ value, label: t.titleStyles[value] })),
-            settings.titleStyle,
-            (titleStyle) => updateSettings({ titleStyle })
-          )}
-          {/* How a hymn shows in the lists */}
-          <View style={[shared.listGroup, styles.sampleTile]}>
-            <View style={[shared.listRow, rowDirection]}>
-              <View style={shared.listLead}>
-                <Text style={shared.listLeadText}>{rtl ? '١' : '1'}</Text>
-              </View>
-              <View style={shared.rowTextWrap}>
-                <Text style={[shared.listTitle, textAlign]}>{withCopticFont(sample.main)}</Text>
-                {sample.coptic ? <Text style={[shared.tileCoptic, textAlign]}>{sample.coptic}</Text> : null}
-              </View>
-            </View>
-          </View>
-        </>
-      )}
-
-      {section(
-        t.opensIn,
-        <ChipScroller rtl={rtl} contentStyle={styles.chips}>
-          {hymnLanguages.map(({ key, label }) => {
-            const active = settings.hymnLanguage === key;
-            return (
-              <Pressable
-                key={key ?? 'auto'}
-                onPress={() => updateSettings({ hymnLanguage: key })}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                style={[shared.chip, shared.chipSmall, active && shared.chipActive]}>
-                <Text style={[shared.chipText, active && shared.chipTextActive]}>{label}</Text>
-              </Pressable>
-            );
-          })}
-        </ChipScroller>,
-        settings.hymnLanguage === null ? t.automaticHint : undefined
       )}
 
       {section(
@@ -293,13 +251,80 @@ export default function SettingsScreen() {
       )}
 
       {section(
+        t.opensIn,
+        <ChipScroller rtl={rtl} contentStyle={styles.chips}>
+          {hymnLanguages.map(({ key, label }) => {
+            const active = settings.hymnLanguage === key;
+            return (
+              <Pressable
+                key={key ?? 'auto'}
+                onPress={() => updateSettings({ hymnLanguage: key })}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={[shared.chip, shared.chipSmall, active && shared.chipActive]}>
+                <Text style={[shared.chipText, active && shared.chipTextActive]}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </ChipScroller>,
+        settings.hymnLanguage === null ? t.automaticHint : undefined
+      )}
+
+      {section(
+        t.titles,
+        <>
+          {segmented<TitleStyle>(
+            (['both', 'english', 'coptic'] as TitleStyle[]).map((value) => ({ value, label: t.titleStyles[value] })),
+            settings.titleStyle,
+            (titleStyle) => updateSettings({ titleStyle })
+          )}
+          {/* How a hymn shows in the lists */}
+          <View style={[shared.listGroup, styles.sampleTile]}>
+            <View style={[shared.listRow, rowDirection]}>
+              <View style={shared.listLead}>
+                <Text style={shared.listLeadText}>{rtl ? '١' : '1'}</Text>
+              </View>
+              <View style={shared.rowTextWrap}>
+                <Text style={[shared.listTitle, textAlign]}>{withCopticFont(sample.main)}</Text>
+                {sample.coptic ? <Text style={[shared.tileCoptic, textAlign]}>{sample.coptic}</Text> : null}
+              </View>
+            </View>
+          </View>
+        </>
+      )}
+
+      {section(
         t.reading,
         <View style={styles.group}>
           {switchRow(t.sideBySide, t.sideBySideHint, settings.sideBySide, () => updateSettings({ sideBySide: !settings.sideBySide }), true)}
           {switchRow(t.playNext, t.playNextHint, settings.playNext, () => updateSettings({ playNext: !settings.playNext }))}
-          {Platform.OS !== 'web' ? switchRow(t.reminders, t.remindersHint, settings.feastReminders, toggleReminders) : null}
-          {Platform.OS !== 'web' ? switchRow(t.saintReminders, t.saintRemindersHint, settings.saintReminders, toggleSaintReminders) : null}
         </View>
+      )}
+
+      {/* Phones only: the website sends no notifications */}
+      {Platform.OS !== 'web'
+        ? section(
+            t.notifications,
+            <View style={styles.group}>
+              {switchRow(t.reminders, t.remindersHint, settings.feastReminders, toggleReminders, true)}
+              {switchRow(t.saintReminders, t.saintRemindersHint, settings.saintReminders, toggleSaintReminders)}
+              {settings.saintReminders ? linkRow(t.mySaints, '/my-saints', false, mySaintsHint) : null}
+            </View>
+          )
+        : null}
+
+      {section(
+        t.look,
+        <>
+          {segmented<ThemeChoice>(
+            (['system', 'light', 'dark'] as ThemeChoice[]).map((value) => ({ value, label: t.themes[value] })),
+            settings.theme,
+            (theme) => updateSettings({ theme })
+          )}
+          <View style={[styles.group, styles.afterSegmented]}>
+            {switchRow(t.kidMode, t.kidModeHint, kids, () => updateSettings({ kidMode: !kids }), true)}
+          </View>
+        </>
       )}
       {/* Recordings saved on the phone, and the space they take */}
       {Platform.OS !== 'web' ? section(t.offline, <View style={styles.group}>{linkRow(t.downloads, '/downloads', true)}</View>) : null}
@@ -361,6 +386,9 @@ const createStyles = (colors: AlhanPalette) =>
     },
     segmentTextActive: {
       color: colors.onGold,
+    },
+    afterSegmented: {
+      marginTop: 10,
     },
     sampleTile: {
       marginTop: 12,

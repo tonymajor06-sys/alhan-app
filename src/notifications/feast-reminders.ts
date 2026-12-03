@@ -41,11 +41,11 @@ export async function requestReminderPermission(): Promise<boolean> {
 }
 
 // Replaces every scheduled reminder with a fresh set; runs whenever the app opens
-export async function syncFeastReminders(lang: AppLanguage, enabled: boolean, saints = false) {
+export async function syncFeastReminders(lang: AppLanguage, enabled: boolean, saints = false, mySaints: string[] | null = null) {
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
     if (!(await Notifications.getPermissionsAsync()).granted) return;
-    if (saints) await scheduleSaintReminders(lang);
+    if (saints) await scheduleSaintReminders(lang, mySaints);
     if (!enabled) return;
 
     await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
@@ -89,8 +89,9 @@ export async function syncFeastReminders(lang: AppLanguage, enabled: boolean, sa
 
 // The morning of a saint's day with a Veneration: "Today: St Mina the Wonderworker" and today's Coptic date (its
 // month), opening the Veneration (the Calendar when two saints share the day)
-async function scheduleSaintReminders(lang: AppLanguage) {
-  const { venerationsOn } = await import('@/data/calendar-day');
+// (every saint with a Veneration, or only the saints chosen in Settings)
+async function scheduleSaintReminders(lang: AppLanguage, mySaints: string[] | null) {
+  const { saintRemindersOn } = await import('@/data/calendar-day');
   await Notifications.setNotificationChannelAsync(SAINT_CHANNEL_ID, {
     name: lang === 'ar' ? 'تذكير بتماجيد القديسين' : "Saints' days",
     importance: Notifications.AndroidImportance.DEFAULT,
@@ -100,7 +101,7 @@ async function scheduleSaintReminders(lang: AppLanguage) {
   let scheduled = 0;
   for (let jdn = today; jdn < today + DAYS_AHEAD && scheduled < MAX_SAINT_REMINDERS; jdn++) {
     const c = jdnToCoptic(jdn);
-    const saints = venerationsOn(c.month, c.day);
+    const saints = saintRemindersOn(c.month, c.day, mySaints);
     if (!saints.length) continue;
     const date = jdnToDate(jdn);
     date.setHours(SAINT_HOUR, 0, 0, 0);
@@ -110,11 +111,14 @@ async function scheduleSaintReminders(lang: AppLanguage) {
     await Notifications.scheduleNotificationAsync({
       content: {
         title: lang === 'ar' ? `اليوم تذكار ${names}` : `Today: ${names}`,
-        body:
-          lang === 'ar'
+        body: !saints.every((s) => s.veneration)
+          ? lang === 'ar'
+            ? `${copticDate} · اضغط لألحان ${saints.length > 1 ? 'القديسين' : 'القديس'}.`
+            : `${copticDate} · Tap for ${saints.length > 1 ? 'their hymns' : 'the hymns'}.`
+          : lang === 'ar'
             ? `${copticDate} · اضغط لترتيل ${saints.length > 1 ? 'التماجيد' : 'التمجيد'}.`
             : `${copticDate} · Tap to sing ${saints.length > 1 ? 'their Venerations' : 'the Veneration'}.`,
-        data: { url: saints.length > 1 ? '/calendar' : `/hymn/${saints[0].hymnId}` },
+        data: { url: saints.length > 1 ? '/calendar' : saints[0].url },
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: SAINT_CHANNEL_ID },
     });

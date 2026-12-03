@@ -19,6 +19,10 @@ export interface Settings {
   // A notification in the morning of a day that remembers a saint with a Veneration (phone apps only; needs
   // notifications allowed, from this switch or Feast reminders)
   saintReminders: boolean;
+  // Which saints Saints' days reminds of: every saint with a Veneration, or only the saints chosen in mySaints (keys
+  // of stSaints, as in Hymns of the Saints, with a Veneration or not; kept while 'all' is chosen)
+  saintRemindersFor: 'all' | 'chosen';
+  mySaints: string[];
   // When a hymn's recording ends, play the next hymn in the service that has one and open its words
   playNext: boolean;
   titleStyle: TitleStyle;
@@ -48,6 +52,8 @@ const loadSettings = (): Settings => {
     compareLanguage: null,
     feastReminders: false,
     saintReminders: true,
+    saintRemindersFor: 'all',
+    mySaints: [],
     playNext: true,
     titleStyle: 'both',
     theme: 'system',

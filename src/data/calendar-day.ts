@@ -70,6 +70,26 @@ export function venerationsOn(month: number, day: number): { saint: Record<AppLa
     .map((h) => ({ saint: h.saint, hymnId: h.hymn.id }));
 }
 
+// The saints a morning reminder names on a day, and the page it opens: every saint with a Veneration (its first
+// Veneration), or only the saints chosen in Settings (their Veneration, or their page of hymns when they have none)
+export function saintRemindersOn(
+  month: number,
+  day: number,
+  chosen: string[] | null
+): { saint: Record<AppLanguage, string>; url: string; veneration: boolean }[] {
+  if (!chosen) return venerationsOn(month, day).map((v) => ({ saint: v.saint, url: `/hymn/${v.hymnId}`, veneration: true }));
+  return chosen
+    .filter((id) => stSaints[id]?.days.some(([m, d]) => m === month && d === day))
+    .map((id) => {
+      const veneration = hymnsOfSaint(id).find((h) => h.tab === 'veneration');
+      return {
+        saint: stSaints[id].name,
+        url: veneration ? `/hymn/${veneration.hymn.id}` : `/hymns/other/saint/${id}`,
+        veneration: !!veneration,
+      };
+    });
+}
+
 // Whether a day remembers a saint (the calendar marks it with a dot)
 export const hasSaints = (month: number, day: number) =>
   storySaintsByDay.has(dayKey(month, day)) || stSaintsByDay.has(dayKey(month, day));
