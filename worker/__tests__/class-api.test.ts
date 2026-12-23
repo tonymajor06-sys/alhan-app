@@ -46,3 +46,42 @@ describe('class codes on the website', () => {
     expect((await call('/nothing/here')).status).toBe(404);
   });
 });
+
+// Students, with a D1 kept in memory (only the statements the Worker uses)
+describe("a classroom's students", () => {
+  const rows = new Map<string, { code: string; sid: string; name: string; data: string; updated: number }>();
+  const db = {
+    prepare: (query: string) => {
+      let values: unknown[] = [];
+      const statement = {
+        bind: (...v: unknown[]) => ((values = v), statement),
+        run: async () => {
+          if (query.startsWith('INSERT')) {
+            const [code, sid, name, data, updated] = values as [string, string, string, string, number];
+            rows.set(`${code}/${sid}`, { code, sid, name, data, updated });
+          } else if (query.startsWith('DELETE')) rows.delete(`${values[0]}/${values[1]}`);
+        },
+        all: async () => ({ results: [...rows.values()].filter((r) => r.code === values[0]) }),
+      };
+      return statement;
+    },
+  };
+  const withDb = { ...env, STUDENTS: db } as unknown as Parameters<typeof worker.fetch>[1];
+  const send = (path: string, body: unknown) =>
+    worker.fetch(new Request(`https://copticpsalmody.com/api/class/${path}`, { method: 'POST', body: JSON.stringify(body) }), withDb);
+
+  it('keep each student’s listening for the teacher only, and let them leave', async () => {
+    const { code } = await (await post({ ...room, id: 'room2' })).json();
+    const sid = 'student-one-xxxxxxxxxxxx';
+    expect((await send(`${code}/student`, { sid, name: 'Bishoy', hymns: { a: { p: 3, s: 125.6, l: 5, k: true, x: 'no' } } })).status).toBe(200);
+    expect((await send(`${code}/student`, { sid: 'short', name: 'X', hymns: {} })).status).toBe(400);
+    expect((await send(`ABCDEF/student`, { sid, name: 'X', hymns: {} })).status).toBe(404);
+
+    expect((await send(`${code}/students`, { secret: 'not-the-teacher-at-all-x' })).status).toBe(403);
+    const { students } = await (await send(`${code}/students`, { secret: room.secret })).json();
+    expect(students).toEqual([{ id: sid, name: 'Bishoy', hymns: { a: { p: 3, s: 126, l: 5, k: true } }, updated: expect.any(Number) }]);
+
+    await send(`${code}/student/leave`, { sid });
+    expect((await (await send(`${code}/students`, { secret: room.secret })).json()).students).toEqual([]);
+  });
+});

@@ -21,6 +21,8 @@ export interface Classroom {
   secret?: string;
   // What the code last held (classSignature), so a change not yet sent is sent when the page is opened again
   syncedAs?: string;
+  // A student's own: who they are to the classroom's code, so their listening is sent to the teacher (made on joining)
+  sid?: string;
 }
 
 const TEACHING_KEY = 'alhan-classrooms-teaching';
@@ -48,6 +50,7 @@ const save = () => {
   listeners.forEach((l) => l());
 };
 
+const newSid = () => Array.from({ length: 24 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join('');
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 // ---- Teaching ----
@@ -93,11 +96,14 @@ export function joinClassroom(classroom: Classroom): number {
       added += 1;
     }
   }
-  const { secret: _secret, syncedAs: _syncedAs, ...kept } = classroom;
+  const { secret: _secret, syncedAs: _syncedAs, ...rest } = classroom;
+  const kept = { ...rest, sid: before?.sid ?? rest.sid ?? newSid() };
   joined = before ? joined.map((c) => (c.id === classroom.id ? kept : c)) : [...joined, kept];
   save();
   return added;
 }
+
+export const getJoined = () => joined;
 
 export function leaveClassroom(id: string) {
   joined = joined.filter((c) => c.id !== id);

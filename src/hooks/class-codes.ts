@@ -1,5 +1,8 @@
 import { classHymns, parseListItems, WEB_BASE_URL } from '../constants/site';
-import { Classroom, getTeachingClassroom, updateClassroom } from './use-classrooms';
+import { Classroom, getJoined, getTeachingClassroom, updateClassroom } from './use-classrooms';
+import { getLearnList } from './use-learning';
+import { getListeningLog, subscribeListening } from './use-listening';
+import { getSettings } from './use-settings';
 import type { LanguageType } from '../data/hymns';
 
 // Class codes, kept by the website (worker/index.ts, /api/class): a teacher's classroom under six letters and digits
@@ -59,16 +62,25 @@ export async function fetchClassroom(code: string): Promise<FetchedClass | 'miss
 export const classSignature = (c: Classroom) => JSON.stringify([c.name, c.teacher, classHymns(c.items)]);
 export const needsSync = (c: Classroom) => !!c.code && !!c.secret && c.syncedAs !== classSignature(c);
 
-// A code for a classroom the teacher made (the one it has, else a new one); null without internet
-export async function getClassCode(id: string): Promise<string | null> {
+// A code for a classroom the teacher made (the one it has, else a new one); null without internet. Asked twice at
+// once (made, then Get a class code tapped), both get the same code.
+const gettingCodes = new Map<string, Promise<string | null>>();
+export function getClassCode(id: string): Promise<string | null> {
   const c = getTeachingClassroom(id);
-  if (!c) return null;
-  if (c.code) return c.code;
+  if (!c) return Promise.resolve(null);
+  if (c.code) return Promise.resolve(c.code);
+  const asking = gettingCodes.get(id);
+  if (asking) return asking;
   const secret = c.secret ?? newSecret();
   if (!c.secret) updateClassroom(id, { secret });
-  const code = await publishClassroom({ ...c, secret, code: undefined });
-  if (code) updateClassroom(id, { code, secret, syncedAs: classSignature(c) });
-  return code;
+  const promise = publishClassroom({ ...c, secret, code: undefined }).then((code) => {
+    gettingCodes.delete(id);
+    const now = getTeachingClassroom(id);
+    if (code && now) updateClassroom(id, { code, secret, syncedAs: classSignature(c) });
+    return code;
+  });
+  gettingCodes.set(id, promise);
+  return promise;
 }
 
 // Sends the classroom as it is now to its code (after hymns are assigned or removed); false without internet
@@ -79,4 +91,81 @@ export async function syncClassroom(id: string): Promise<boolean> {
   const code = await publishClassroom({ ...c, secret: c.secret });
   if (code) updateClassroom(id, { syncedAs: signature });
   return !!code;
+}
+
+// ---- Students ----
+// A student's app sends their listening to each classroom they joined with a code: for its hymns, times played,
+// seconds heard, when last, and whether marked learnt. Only the teacher (with the code's secret) can read it.
+export interface StudentListening {
+  id: string;
+  name: string;
+  hymns: Record<string, { p: number; s: number; l: number; k?: boolean }>;
+  updated: number;
+}
+
+const post = async (path: string, body: unknown) => {
+  try {
+    const response = await fetch(`${API}/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return response.ok ? ((await response.json()) as unknown) : null;
+  } catch {
+    return null;
+  }
+};
+
+export function myListening(room: Classroom): StudentListening['hymns'] {
+  const log = getListeningLog();
+  const learn = getLearnList();
+  const out: StudentListening['hymns'] = {};
+  for (const { hymnId } of room.items) {
+    const heard = log[hymnId];
+    out[hymnId] = { p: heard?.plays ?? 0, s: heard?.seconds ?? 0, l: heard?.last ?? 0, ...(learn[hymnId]?.status === 'known' ? { k: true } : {}) };
+  }
+  return out;
+}
+
+export async function sendMyListening(room: Classroom): Promise<boolean> {
+  if (!room.code || !room.sid) return false;
+  return !!(await post(`${room.code}/student`, { sid: room.sid, name: getSettings().studentName.trim(), hymns: myListening(room) }));
+}
+
+export async function leaveOnServer(room: Classroom) {
+  if (room.code && room.sid) await post(`${room.code}/student/leave`, { sid: room.sid });
+}
+
+// The students of a classroom the person teaches; null without internet
+export async function fetchStudents(room: Classroom): Promise<StudentListening[] | null> {
+  if (!room.code || !room.secret) return null;
+  const answer = (await post(`${room.code}/students`, { secret: room.secret })) as { students?: StudentListening[] } | null;
+  return Array.isArray(answer?.students) ? answer.students : null;
+}
+
+export async function removeStudent(room: Classroom, id: string): Promise<boolean> {
+  if (!room.code || !room.secret) return false;
+  return !!(await post(`${room.code}/students/remove`, { secret: room.secret, id }));
+}
+
+// Sends each joined classroom the student's listening: when the app opens, then after more listening, at most once
+// every few minutes (the last bit is sent a few minutes after it is heard)
+const EVERY = 3 * 60 * 1000;
+let lastSent = 0;
+let timer: ReturnType<typeof setTimeout> | null = null;
+let sentAs = '';
+const sendAll = () => {
+  timer = null;
+  const rooms = getJoined().filter((r) => r.code && r.sid);
+  if (!rooms.length) return;
+  const now = JSON.stringify([getSettings().studentName, rooms.map((r) => [r.code, myListening(r)])]);
+  if (now === sentAs) return;
+  lastSent = Date.now();
+  Promise.all(rooms.map(sendMyListening)).then((ok) => {
+    if (ok.every(Boolean)) sentAs = now;
+  });
+};
+export function scheduleListeningSend() {
+  if (timer) return;
+  timer = setTimeout(sendAll, Math.max(2000, lastSent + EVERY - Date.now()));
+}
+export function startListeningSends(): () => void {
+  scheduleListeningSend();
+  return subscribeListening(scheduleListeningSend);
 }

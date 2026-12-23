@@ -11,6 +11,10 @@
   ],
   // Classroom codes (Learn > Classroom): each code's classroom, kept for its students to join (free KV)
   "kv_namespaces": [{ "binding": "CLASSES", "id": "78e14354ac044dd7bbdd33488ea58ca4" }],
+  // Classroom students' listening (Learn > Classroom), for their teacher (free D1; tables in worker/migrations)
+  "d1_databases": [
+    { "binding": "STUDENTS", "database_name": "classroom-students", "database_id": "0cd8eb8c-f190-4404-86bc-384a546b2cca", "migrations_dir": "worker/migrations" }
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

@@ -50,6 +50,36 @@ const en = {
     notYet: 'not played yet',
     leave: 'Leave this classroom',
     unreadable: 'This classroom link could not be read. Ask your teacher to send it again.',
+    // The teacher's list of students
+    students: 'Students',
+    sortMost: 'Most listened',
+    sortName: 'A–Z',
+    refresh: '↻ Refresh',
+    noStudents: 'No students yet. When students join with the class code, they show here with how long they listened.',
+    needCodeForStudents: 'Get a class code above: students who join with it show here, with how long each one listened.',
+    noName: '(no name)',
+    listened: (seconds: number) => {
+      const m = Math.round(seconds / 60);
+      return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+    },
+    lastHeard: (when: string) => `last listened ${when}`,
+    neverHeard: 'not listened yet',
+    hymnsPlayed: (n: number, of: number) => `${n} of ${of} hymns played`,
+    timesPlayed: (n: number) => `${n}×`,
+    learntMark: '✓ learnt',
+    removeStudent: 'Remove from the class',
+    removeStudentSure: (name: string) => `Remove ${name} from the class list? If they still have the classroom, they come back when they listen again.`,
+    couldNotLoad: 'Could not reach copticpsalmody.com to see the students.',
+    sharedWithTeacher: 'Your name and how long you listen to these hymns are shared with your teacher.',
+    ago: (ms: number) => {
+      const min = Math.round(ms / 60000);
+      if (min < 2) return 'just now';
+      if (min < 60) return `${min} min ago`;
+      const h = Math.round(min / 60);
+      if (h < 24) return `${h} h ago`;
+      const d = Math.round(h / 24);
+      return d === 1 ? 'yesterday' : `${d} days ago`;
+    },
     // A hymn's ⋯ menu
     addToClassroom: '🎓 Add to a classroom',
     makeOne: '+ Make a classroom',
@@ -121,6 +151,36 @@ const ar: typeof en = {
     notYet: 'لم يُشغَّل بعد',
     leave: 'اخرج من هذا الفصل',
     unreadable: 'تعذّرت قراءة رابط الفصل. اطلب من معلّمك أن يرسله مرة أخرى.',
+    // The teacher's list of students
+    students: 'الطلاب',
+    sortMost: 'الأكثر استماعًا',
+    sortName: 'أ–ي',
+    refresh: '↻ تحديث',
+    noStudents: 'لا طلاب بعد. عندما ينضم الطلاب برمز الفصل يظهرون هنا مع مدة استماع كل منهم.',
+    needCodeForStudents: 'احصل على رمز للفصل بالأعلى: الطلاب الذين ينضمون به يظهرون هنا مع مدة استماع كل منهم.',
+    noName: '(بلا اسم)',
+    listened: (seconds: number) => {
+      const m = Math.round(seconds / 60);
+      return m < 60 ? `${toArabicDigits(m)} دقيقة` : `${toArabicDigits(Math.floor(m / 60))} ساعة ${toArabicDigits(m % 60)} دقيقة`;
+    },
+    lastHeard: (when: string) => `آخر استماع ${when}`,
+    neverHeard: 'لم يستمع بعد',
+    hymnsPlayed: (n: number, of: number) => `شغّل ${toArabicDigits(n)} من ${toArabicDigits(of)} ألحان`,
+    timesPlayed: (n: number) => `${toArabicDigits(n)}×`,
+    learntMark: '✓ تعلّمه',
+    removeStudent: 'أزله من الفصل',
+    removeStudentSure: (name: string) => `إزالة ${name} من قائمة الفصل؟ إن كان الفصل ما زال عنده، يعود عندما يستمع مرة أخرى.`,
+    couldNotLoad: 'تعذّر الوصول إلى copticpsalmody.com لعرض الطلاب.',
+    sharedWithTeacher: 'اسمك ومدة استماعك لهذه الألحان تُرسل إلى معلّمك.',
+    ago: (ms: number) => {
+      const min = Math.round(ms / 60000);
+      if (min < 2) return 'الآن';
+      if (min < 60) return `منذ ${toArabicDigits(min)} دقيقة`;
+      const h = Math.round(min / 60);
+      if (h < 24) return `منذ ${toArabicDigits(h)} ساعة`;
+      const d = Math.round(h / 24);
+      return d === 1 ? 'أمس' : `منذ ${toArabicDigits(d)} يوم`;
+    },
     // A hymn's ⋯ menu
     addToClassroom: '🎓 أضف إلى فصل',
     makeOne: '+ أنشئ فصلًا',
@@ -168,6 +228,7 @@ export const createClassroomStyles = (colors: AlhanPalette) =>
     sub: { fontSize: 13, color: colors.muted, marginTop: 2 },
     // The app's control buttons grow to share a row; on these pages they stand one under another
     button: { flexGrow: 0, flexBasis: 'auto', paddingVertical: 10 },
+    studentTime: { fontSize: 16, fontWeight: '700', color: colors.gold, fontVariant: ['tabular-nums'] },
     code: { fontSize: 36, fontWeight: '700', letterSpacing: 4, color: colors.gold, textAlign: 'center', fontVariant: ['tabular-nums'] },
     danger: { fontSize: 15, fontWeight: '600', color: colors.fast },
   });

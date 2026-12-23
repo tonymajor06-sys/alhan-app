@@ -9,6 +9,7 @@ import { ErrorScreen } from '@/components/error-screen';
 import { useHomeScreenQuickActions } from '@/components/quick-actions';
 import { alhanLightColors } from '@/constants/alhan-colors';
 import { useAlhanColors } from '@/hooks/use-alhan-colors';
+import { startListeningSends } from '@/hooks/class-codes';
 import { useSettings } from '@/hooks/use-settings';
 import { useTodayJdn } from '@/hooks/use-today';
 import { syncFeastReminders, useReminderNavigation } from '@/notifications/feast-reminders';
@@ -33,6 +34,9 @@ export default function RootLayout() {
   useEffect(() => {
     syncFeastReminders(language, feastReminders, saintReminders, saintRemindersFor === 'chosen' ? mySaints : null, prayerHours);
   }, [language, feastReminders, saintReminders, saintRemindersFor, mySaints, prayerHours, today]);
+
+  // Students' listening goes to the classrooms they joined, for their teachers' lists
+  useEffect(() => startListeningSends(), []);
 
   useReminderNavigation();
   useHomeScreenQuickActions(language, today);

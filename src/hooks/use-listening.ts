@@ -73,11 +73,11 @@ export function noteListening(key: string, hymnId: string, playing: boolean, tim
 
 export const getListeningLog = () => log;
 
-const subscribe = (listener: () => void) => {
+export const subscribeListening = (listener: () => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
 };
 
 export function useListeningLog(): ListeningLog {
-  return useSyncExternalStore(subscribe, () => log, () => log);
+  return useSyncExternalStore(subscribeListening, () => log, () => log);
 }

@@ -8,7 +8,7 @@ import { SectionHeader } from '@/components/lists';
 import { notify } from '@/components/share-text';
 import { classroomWords, createClassroomStyles as createStyles } from '@/components/classroom-ui';
 import { classPath } from '@/constants/site';
-import { cleanCode, fetchClassroom, isCode } from '@/hooks/class-codes';
+import { cleanCode, fetchClassroom, getClassCode, isCode } from '@/hooks/class-codes';
 import { useAlhanColors, useThemedStyles } from '@/hooks/use-alhan-colors';
 import { Classroom, createClassroom, useJoined, useTeaching } from '@/hooks/use-classrooms';
 import { updateSettings, useSettings } from '@/hooks/use-settings';
@@ -51,6 +51,8 @@ export default function ClassroomsScreen() {
     if (!name.trim() || !settings.studentName.trim()) return notify(t.needName);
     successFeedback();
     const id = createClassroom(name, settings.studentName);
+    // A code straight away (when there is internet), so students can join with it and show on the class list
+    getClassCode(id);
     setMaking(false);
     setName('');
     router.push({ pathname: '/classroom/[id]', params: { id } });

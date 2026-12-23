@@ -3,9 +3,19 @@ interface KV {
   put(key: string, value: string): Promise<void>;
 }
 
+interface D1Statement {
+  bind(...values: unknown[]): D1Statement;
+  run(): Promise<unknown>;
+  all<T>(): Promise<{ results: T[] }>;
+}
+interface D1 {
+  prepare(query: string): D1Statement;
+}
+
 export interface Env {
   ASSETS?: { fetch: (request: Request) => Promise<Response> };
   CLASSES?: KV;
+  STUDENTS?: D1;
 }
 
 const JSON_HEADERS = {
@@ -36,9 +46,18 @@ interface StoredClass {
 
 // POST /api/class {code?, id, secret, name, teacher, h}: keeps a classroom under a code (a new one, or the teacher's
 // own code updated: only the phone that made it knows its secret). GET /api/class/<code>: the classroom, for students.
-async function classApi(request: Request, kv: KV, url: URL): Promise<Response> {
+async function classApi(request: Request, kv: KV, db: D1 | undefined, url: URL): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: JSON_HEADERS });
   const path = url.pathname.replace(/\/+$/, '');
+
+  // A classroom's students: /api/class/<code>/student (and /leave) from a student's app, /students (and /remove)
+  // for its teacher
+  const studentPath = path.match(/^\/api\/class\/([^/]+)\/(student|student\/leave|students|students\/remove)$/);
+  if (studentPath) {
+    if (request.method !== 'POST') return json({ error: 'not found' }, 404);
+    if (!db) return json({ error: 'unavailable' }, 503);
+    return studentsApi(request, kv, db, decodeURIComponent(studentPath[1]).toUpperCase(), studentPath[2]);
+  }
 
   if (request.method === 'GET') {
     const code = decodeURIComponent(path.slice('/api/class/'.length)).toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -83,6 +102,76 @@ async function classApi(request: Request, kv: KV, url: URL): Promise<Response> {
   return json({ code });
 }
 
+// How a student's listening is kept: for each of the classroom's hymns, times played (p), seconds heard (s), when
+// last heard (l, ms) and whether they marked it learnt (k)
+interface HymnListening {
+  p: number;
+  s: number;
+  l: number;
+  k?: boolean;
+}
+const cleanListening = (raw: unknown): Record<string, HymnListening> | null => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const entries = Object.entries(raw as Record<string, unknown>);
+  if (entries.length > 300) return null;
+  const out: Record<string, HymnListening> = {};
+  const count = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.round(v))) : 0);
+  for (const [id, v] of entries) {
+    if (id.length > 200 || !v || typeof v !== 'object') continue;
+    const h = v as Record<string, unknown>;
+    out[id] = { p: count(h.p, 1e6), s: count(h.s, 1e9), l: count(h.l, 1e14), ...(h.k === true ? { k: true } : {}) };
+  }
+  return out;
+};
+
+async function studentsApi(request: Request, kv: KV, db: D1, code: string, action: string): Promise<Response> {
+  if (!CODE.test(code)) return json({ error: 'bad code' }, 400);
+  const text = await request.text();
+  if (text.length > 60000) return json({ error: 'too long' }, 413);
+  let body: Record<string, unknown>;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return json({ error: 'bad request' }, 400);
+  }
+  const saved = await kv.get(`class:${code}`);
+  if (!saved) return json({ error: 'not found' }, 404);
+  const room = JSON.parse(saved) as StoredClass;
+
+  if (action === 'students' || action === 'students/remove') {
+    if (body.secret !== room.secret) return json({ error: 'not yours' }, 403);
+    if (action === 'students/remove') {
+      if (typeof body.id !== 'string') return json({ error: 'bad request' }, 400);
+      await db.prepare('DELETE FROM students WHERE code = ? AND sid = ?').bind(code, body.id).run();
+      return json({ ok: true });
+    }
+    const { results } = await db
+      .prepare('SELECT sid, name, data, updated FROM students WHERE code = ? ORDER BY updated DESC LIMIT 500')
+      .bind(code)
+      .all<{ sid: string; name: string; data: string; updated: number }>();
+    return json({
+      students: results.map((r) => ({ id: r.sid, name: r.name, hymns: JSON.parse(r.data), updated: r.updated })),
+    });
+  }
+
+  const sid = typeof body.sid === 'string' && body.sid.length >= 16 && body.sid.length <= 64 ? body.sid : null;
+  if (!sid) return json({ error: 'bad request' }, 400);
+  if (action === 'student/leave') {
+    await db.prepare('DELETE FROM students WHERE code = ? AND sid = ?').bind(code, sid).run();
+    return json({ ok: true });
+  }
+  const name = typeof body.name === 'string' ? body.name.trim().slice(0, 80) : '';
+  const hymns = cleanListening(body.hymns);
+  if (!hymns) return json({ error: 'bad request' }, 400);
+  await db
+    .prepare(
+      'INSERT INTO students (code, sid, name, data, updated) VALUES (?, ?, ?, ?, ?) ON CONFLICT (code, sid) DO UPDATE SET name = excluded.name, data = excluded.data, updated = excluded.updated'
+    )
+    .bind(code, sid, name, JSON.stringify(hymns), Date.now())
+    .run();
+  return json({ ok: true });
+}
+
 // Pages made for one name and shown for every other (a playlist's or a classroom's page, opened or refreshed at its
 // own address): /playlist/<anything> is served playlist/[id].html, which reads its address once it opens
 const DYNAMIC_PAGES: [RegExp, string][] = [
@@ -123,7 +212,7 @@ export default {
     if (url.pathname === '/api/class' || url.pathname.startsWith('/api/class/')) {
       if (!env.CLASSES) return json({ error: 'unavailable' }, 503);
       try {
-        return await classApi(request, env.CLASSES, url);
+        return await classApi(request, env.CLASSES, env.STUDENTS, url);
       } catch {
         return json({ error: 'unavailable' }, 503);
       }

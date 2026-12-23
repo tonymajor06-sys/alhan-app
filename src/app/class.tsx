@@ -12,9 +12,9 @@ import { notify, shareText } from '@/components/share-text';
 import { classAppUrl, parseListItems } from '@/constants/site';
 import { titleLines } from '@/data/hymn-titles';
 import { locateHymn } from '@/data/search';
-import { cleanCode, fetchClassroom, FetchedClass, isCode } from '@/hooks/class-codes';
+import { cleanCode, fetchClassroom, FetchedClass, isCode, leaveOnServer, sendMyListening } from '@/hooks/class-codes';
 import { useAlhanColors, useThemedStyles } from '@/hooks/use-alhan-colors';
-import { Classroom, joinClassroom, leaveClassroom, useJoined } from '@/hooks/use-classrooms';
+import { Classroom, getJoined, joinClassroom, leaveClassroom, useJoined } from '@/hooks/use-classrooms';
 import { useLearning, usePracticeDays } from '@/hooks/use-learning';
 import { getListeningLog, useListeningLog } from '@/hooks/use-listening';
 import { updateSettings, useSettings } from '@/hooks/use-settings';
@@ -73,8 +73,12 @@ export default function ClassLinkScreen() {
   const readable = !!classroom.id;
 
   const join = () => {
+    // With a code, the teacher sees each student by name
+    if (code && !joined && !settings.studentName.trim()) return notify(t.needYourName);
     successFeedback();
     setMessage(t.joinedAdded(joinClassroom(classroom)));
+    const room = getJoined().find((x) => x.id === classroom.id);
+    if (room) sendMyListening(room);
   };
   const send = () => {
     if (!settings.studentName.trim()) return notify(t.needYourName);
@@ -115,6 +119,23 @@ export default function ClassLinkScreen() {
             </View>
           ) : null}
 
+          {!joined && code ? (
+            <View style={[styles.group, styles.form]}>
+              <View style={[shared.searchField, rowDirection]}>
+                <TextInput
+                  value={settings.studentName}
+                  onChangeText={(studentName) => updateSettings({ studentName })}
+                  placeholder={t.yourName}
+                  placeholderTextColor={colors.muted}
+                  autoCorrect={false}
+                  textContentType="name"
+                  accessibilityLabel={t.yourName}
+                  style={[shared.searchInput, textAlign]}
+                />
+              </View>
+              <Text style={[styles.hint, textAlign, { marginBottom: 0 }]}>{t.sharedWithTeacher}</Text>
+            </View>
+          ) : null}
           {!joined || newCount ? (
             <Pressable
               onPress={join}
@@ -186,6 +207,7 @@ export default function ClassLinkScreen() {
           {joined ? (
             <Pressable
               onPress={() => {
+                if (joined) leaveOnServer(joined);
                 leaveClassroom(classroom.id);
                 setMessage(null);
               }}

@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
 import { createAlhanStyles, goBackOrHome, ScreenShell, withCopticFont, withoutNumber } from '@/components/alhan-ui';
@@ -14,7 +14,7 @@ import { displayTitle } from '@/data/arabic-titles';
 import { titleLines } from '@/data/hymn-titles';
 import { Hymn } from '@/data/hymns';
 import { useAlhanColors, useThemedStyles } from '@/hooks/use-alhan-colors';
-import { classSignature, getClassCode, needsSync, showCode, syncClassroom } from '@/hooks/class-codes';
+import { classSignature, fetchStudents, getClassCode, needsSync, removeStudent, showCode, StudentListening, syncClassroom } from '@/hooks/class-codes';
 import { assignHymn, deleteClassroom, getTeachingClassroom, unassignHymn, updateClassroom, useTeaching } from '@/hooks/use-classrooms';
 import { findHymn } from '@/hooks/use-playlist';
 import { AppLanguage, useSettings } from '@/hooks/use-settings';
@@ -58,6 +58,34 @@ export default function ClassroomScreen() {
       if (c && needsSync(c)) syncClassroom(c.id);
     },
     [id]
+  );
+
+  // Its students (with a code): each one's name and how long they listened to the hymns assigned, loaded whenever the
+  // page is shown; sorted by who listened most, or by name
+  const [students, setStudents] = useState<StudentListening[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loading, setLoading] = useState(false);
+  // When the list was loaded, to say how long ago each student listened
+  const [loadedAt, setLoadedAt] = useState(0);
+  const [sortBy, setSortBy] = useState<'most' | 'name'>('most');
+  const [openStudent, setOpenStudent] = useState<string | null>(null);
+  const loadStudents = useCallback(async () => {
+    const room = id ? getTeachingClassroom(id) : undefined;
+    if (!room?.code) return;
+    setLoading(true);
+    const list = await fetchStudents(room);
+    setLoading(false);
+    setLoadFailed(!list);
+    if (list) {
+      setStudents(list);
+      setLoadedAt(Date.now());
+    }
+  }, [id]);
+  const hasCode = !!classroom?.code;
+  useFocusEffect(
+    useCallback(() => {
+      if (hasCode) loadStudents();
+    }, [hasCode, loadStudents])
   );
 
   if (!classroom) {
@@ -118,6 +146,21 @@ export default function ClassroomScreen() {
     );
   };
   const assignedIds = new Set(classroom.items.map((i) => i.hymnId));
+  // Each student's time on the hymns assigned now, when they last listened and how many they played
+  const studentRows = (list: StudentListening[]) =>
+    list
+      .map((st) => {
+        const heard = classroom.items.map((i) => st.hymns[i.hymnId]).filter(Boolean);
+        return {
+          ...st,
+          total: heard.reduce((n, h) => n + h.s, 0),
+          last: heard.reduce((n, h) => Math.max(n, h.l), 0),
+          played: heard.filter((h) => h.p > 0).length,
+        };
+      })
+      .sort((a, b) =>
+        sortBy === 'most' && b.total !== a.total ? b.total - a.total : (a.name || '~').localeCompare(b.name || '~', lang === 'ar' ? 'ar' : 'en')
+      );
 
   return (
     <ScreenShell lang={lang} title={classroom.name || t.title} subtitle={t.of(classroom.teacher)} onBack={goBackOrHome}>
@@ -172,6 +215,97 @@ export default function ClassroomScreen() {
         )}
         <Text style={[styles.hint, textAlign, { marginBottom: 0 }]}>{gettingCode ? t.gettingCode : t.codeHint}</Text>
       </View>
+
+      <SectionHeader title={students && classroom.code ? `${t.students} · ${students.length}` : t.students} />
+      {!classroom.code ? (
+        <Text style={[styles.hint, textAlign]}>{t.needCodeForStudents}</Text>
+      ) : (
+        <>
+          <View style={[rowDirection, { gap: 8, marginBottom: 10, alignItems: 'center' }]}>
+            {(['most', 'name'] as const).map((key) => (
+              <Pressable
+                key={key}
+                onPress={() => setSortBy(key)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: sortBy === key }}
+                style={({ pressed }) => [shared.chip, shared.chipSmall, sortBy === key && shared.chipActive, pressed && shared.pressed]}>
+                <Text style={[shared.chipText, sortBy === key && shared.chipTextActive]}>{key === 'most' ? t.sortMost : t.sortName}</Text>
+              </Pressable>
+            ))}
+            <View style={{ flex: 1 }} />
+            <Pressable
+              onPress={loadStudents}
+              disabled={loading}
+              accessibilityRole="button"
+              hitSlop={8}
+              style={({ pressed }) => [shared.chip, shared.chipSmall, pressed && shared.pressed]}>
+              {loading ? <ActivityIndicator color={colors.gold} /> : <Text style={shared.chipText}>{t.refresh}</Text>}
+            </Pressable>
+          </View>
+          {loadFailed && !students ? <Text style={[styles.hint, textAlign]}>{t.couldNotLoad}</Text> : null}
+          {students && !students.length ? <Text style={[styles.hint, textAlign]}>{t.noStudents}</Text> : null}
+          {students && students.length ? (
+            <View style={styles.group}>
+              {studentRows(students).map((st, i) => {
+                const isOpen = openStudent === st.id;
+                const name = st.name || t.noName;
+                return (
+                  <View key={st.id} style={i > 0 && styles.divider}>
+                    <Pressable
+                      onPress={() => setOpenStudent(isOpen ? null : st.id)}
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: isOpen }}
+                      accessibilityLabel={`${name}, ${t.listened(st.total)}`}
+                      style={({ pressed }) => [styles.row, rowDirection, pressed && styles.pressed]}>
+                      <Text style={[styles.sub, { width: 26, marginTop: 0 }]}>{`${i + 1}.`}</Text>
+                      <View style={shared.rowTextWrap}>
+                        <Text style={[styles.name, textAlign]} numberOfLines={1}>
+                          {name}
+                        </Text>
+                        <Text style={[styles.sub, textAlign]} numberOfLines={1}>
+                          {st.last ? t.lastHeard(t.ago(loadedAt - st.last)) : t.neverHeard} · {t.hymnsPlayed(st.played, classroom.items.length)}
+                        </Text>
+                      </View>
+                      <Text style={styles.studentTime}>{t.listened(st.total)}</Text>
+                    </Pressable>
+                    {isOpen ? (
+                      <View style={{ paddingHorizontal: 16, paddingBottom: 12, gap: 6 }}>
+                        {classroom.items.map((item) => {
+                          const hymn = findHymn(item.hymnId);
+                          const heard = st.hymns[item.hymnId];
+                          if (!hymn) return null;
+                          return (
+                            <View key={item.hymnId} style={[rowDirection, { gap: 10, alignItems: 'center' }]}>
+                              <Text style={[styles.sub, textAlign, { flex: 1, marginTop: 0 }]} numberOfLines={1}>
+                                {withCopticFont(titleLines(hymn, lang, settings.titleStyle).main)}
+                              </Text>
+                              <Text style={[styles.sub, { marginTop: 0 }]}>
+                                {heard?.p ? `${t.listened(heard.s)} · ${t.timesPlayed(heard.p)}` : t.notYet}
+                                {heard?.k ? ` · ${t.learntMark}` : ''}
+                              </Text>
+                            </View>
+                          );
+                        })}
+                        <Pressable
+                          onPress={() =>
+                            confirmThen(t.removeStudentSure(name), t.removeStudent, t.cancel, async () => {
+                              if (await removeStudent(classroom, st.id)) setStudents((list) => list?.filter((x) => x.id !== st.id) ?? null);
+                              else notify(t.noInternet);
+                            })
+                          }
+                          accessibilityRole="button"
+                          style={({ pressed }) => [{ paddingTop: 6 }, pressed && shared.pressed]}>
+                          <Text style={[styles.danger, textAlign, { fontSize: 13 }]}>{t.removeStudent}</Text>
+                        </Pressable>
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </View>
+          ) : null}
+        </>
+      )}
 
       <SectionHeader title={`${t.assigned} · ${t.hymns(classroom.items.length)}`} />
       {classroom.items.length ? (
