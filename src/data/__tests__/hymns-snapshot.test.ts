@@ -3,7 +3,7 @@ import { englishToArabic } from '../arabic-english';
 import { openingArabicTitles } from '../arabic-titles';
 import { deaconCategories, seasons } from '../hymns-build';
 import { flattenHymns } from '../hymn-types';
-import { fromSnapshot, toSnapshot } from '../hymns-snapshot';
+import { fromSnapshot, splitSnapshot, toSnapshot } from '../hymns-snapshot';
 import { copticToTasbeha } from '../tasbeha-coptic';
 
 // A release loads the hymns saved by scripts/hymns-snapshot.mjs instead of building them (see hymns.ts): what it loads
@@ -25,6 +25,14 @@ describe('hymns saved for release', () => {
     const built = { seasons, deaconCategories, openingArabicTitles: { ...openingArabicTitles } };
     const saved = toSnapshot(built);
     const loaded = fromSnapshot(saved, { englishCoptic: copticToTasbeha, arabicCoptic: copticToArabic, arabicEnglish: englishToArabic });
+    expect(JSON.stringify(canonical(loaded))).toBe(JSON.stringify(canonical(built)));
+  });
+
+  it('loads the same from the split form the release saves, with the rest in plain letters', () => {
+    const built = { seasons, deaconCategories, openingArabicTitles: { ...openingArabicTitles } };
+    const split = splitSnapshot(toSnapshot(built));
+    expect(/[^\u0000-\u007f]/.test(split.rest)).toBe(false);
+    const loaded = fromSnapshot(split, { englishCoptic: copticToTasbeha, arabicCoptic: copticToArabic, arabicEnglish: englishToArabic });
     expect(JSON.stringify(canonical(loaded))).toBe(JSON.stringify(canonical(built)));
   });
 

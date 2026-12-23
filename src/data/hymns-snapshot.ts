@@ -61,8 +61,18 @@ export function toSnapshot(data: HymnsData): string {
   return `{"texts":${JSON.stringify(texts)},${body.slice(1)}`;
 }
 
-export function fromSnapshot(json: string, writers: Writers): HymnsData {
-  const { texts, ...data } = JSON.parse(json) as Saved;
+// As the release saves it (scripts/hymns-snapshot.mjs): each text a string of its own and the rest as JSON in plain
+// letters, so the phone keeps English in one byte a letter (one string holding any Coptic or Arabic letter takes two
+// bytes for every letter in it: 14.5 MB for the hymns as one string, 2026-12-22)
+export type SplitSnapshot = { texts: string[]; rest: string };
+export function splitSnapshot(json: string): SplitSnapshot {
+  const { texts, ...rest } = JSON.parse(json) as Saved;
+  const plain = JSON.stringify(rest).replace(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+  return { texts, rest: plain };
+}
+
+export function fromSnapshot(json: string | SplitSnapshot, writers: Writers): HymnsData {
+  const { texts, ...data } = (typeof json === 'string' ? JSON.parse(json) : { texts: json.texts, ...JSON.parse(json.rest) }) as Saved;
   eachVersionList(data, (versions) => {
     const saved = versions as unknown as SavedVersion[];
     // the words first, so a lazy version finds the Coptic or English it is made from

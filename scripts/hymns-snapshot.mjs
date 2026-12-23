@@ -11,8 +11,10 @@ rmSync(out, { force: true });
 
 const { openingArabicTitles } = await import('../src/data/arabic-titles.ts');
 const { deaconCategories, seasons } = await import('../src/data/hymns-build.ts');
-const { toSnapshot } = await import('../src/data/hymns-snapshot.ts');
+const { splitSnapshot, toSnapshot } = await import('../src/data/hymns-snapshot.ts');
 
 const json = toSnapshot({ seasons, deaconCategories, openingArabicTitles: { ...openingArabicTitles } });
-writeFileSync(out, `// Made by scripts/hymns-snapshot.mjs; not kept in git\nmodule.exports = ${JSON.stringify(json)};\n`);
+// Each text a string of its own, and the rest in plain letters (see splitSnapshot)
+const { texts, rest } = splitSnapshot(json);
+writeFileSync(out, `// Made by scripts/hymns-snapshot.mjs; not kept in git\nmodule.exports = {texts:${JSON.stringify(texts)},rest:${JSON.stringify(rest)}};\n`);
 console.log(`Hymns saved for release: ${(json.length / 1e6).toFixed(1)} MB`);

@@ -2,7 +2,7 @@ import { copticToArabic } from './arabic-coptic';
 import { englishToArabic } from './arabic-english';
 import { openingArabicTitles } from './arabic-titles';
 import type { DeaconCategory, MainCategory, Season } from './hymn-types';
-import { fromSnapshot, HymnsData } from './hymns-snapshot';
+import { fromSnapshot, HymnsData, SplitSnapshot } from './hymns-snapshot';
 import { copticToTasbeha } from './tasbeha-coptic';
 
 export * from './hymn-types';
@@ -18,9 +18,10 @@ const load = (): HymnsData => {
   if (typeof __DEV__ !== 'undefined' && !__DEV__) {
     try {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const json: string | Record<string, never> = require('./hymns-snapshot.generated');
+      const saved: SplitSnapshot | Record<string, never> = require('./hymns-snapshot.generated');
       // (an empty module on the website, which builds them: see metro.config.js)
-      if (typeof json === 'string') return fromSnapshot(json, { englishCoptic: copticToTasbeha, arabicCoptic: copticToArabic, arabicEnglish: englishToArabic });
+      if (Array.isArray(saved.texts))
+        return fromSnapshot(saved as SplitSnapshot, { englishCoptic: copticToTasbeha, arabicCoptic: copticToArabic, arabicEnglish: englishToArabic });
     } catch {
       // no snapshot: build them
     }
