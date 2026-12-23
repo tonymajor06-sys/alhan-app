@@ -4,7 +4,7 @@ import { AlhanPalette } from '../constants/alhan-colors';
 import { toArabicDigits } from '../data/coptic-calendar';
 import type { AppLanguage } from '../hooks/use-settings';
 
-// Words and looks for Settings > Classroom, a classroom's page for its teacher, and a classroom's link
+// Words and looks for Learn > Classroom, a classroom's page for its teacher, and a classroom's link
 const en = {
     title: 'Classroom',
     subtitle: 'Teach hymns to a class, or learn the ones your teacher gives',
@@ -22,7 +22,7 @@ const en = {
     of: (t: string) => `with ${t}`,
     // A classroom's page, for its teacher
     share: '↗ Share the classroom link',
-    shareHint: 'Send it to everybody in the class. When you assign more hymns, share it again: opening it adds the new ones.',
+    shareHint: 'Send it to everybody in the class. With a class code, hymns you assign later reach them by themselves; without one, share the link again.',
     assigned: 'Hymns to learn',
     noneAssigned: 'No hymns yet. Find them below and tap Assign.',
     find: 'Find a hymn to assign',
@@ -33,7 +33,6 @@ const en = {
     classroomName: 'Name of the classroom',
     delete: 'Delete this classroom',
     deleteSure: 'Delete this classroom? Students who joined keep its hymns.',
-    needHymns: 'Assign at least one hymn first.',
     invite: (name: string, teacher: string, url: string) => `Join my classroom “${name}” on Coptic Psalmody, with the hymns to learn${teacher ? ` (${teacher})` : ''}:\n${url}`,
     // A classroom's link, for its students
     classOf: 'Classroom',
@@ -51,6 +50,28 @@ const en = {
     notYet: 'not played yet',
     leave: 'Leave this classroom',
     unreadable: 'This classroom link could not be read. Ask your teacher to send it again.',
+    // Class codes
+    codeTitle: 'Class code',
+    getCode: 'Get a class code',
+    codeHint: 'Students type it in Learn › Classroom › Join with a code. Hymns you assign later reach them through the code by themselves.',
+    gettingCode: 'Getting a code…',
+    shareCode: '↗ Share the code',
+    codeInvite: (name: string, teacher: string, code: string, url: string) =>
+      `Join my classroom “${name}”${teacher ? ` (${teacher})` : ''} on Coptic Psalmody: in the app open Learn › Classroom › Join with a code and type ${code}, or open this link:\n${url}`,
+    noInternet: 'Could not reach copticpsalmody.com. Check the internet and try again.',
+    synced: '✓ Up to date',
+    syncing: 'Updating the code…',
+    syncFailed: 'The code is not up to date yet: check the internet.',
+    tryAgain: 'Tap to try again.',
+    copied: 'Copied. Paste it in a message to send it.',
+    joinWithCode: 'Join with a code',
+    codePlaceholder: 'Class code (e.g. K7M 4QP)',
+    joinCode: 'Join',
+    badCode: 'A class code has 6 letters and digits.',
+    codeMissing: 'No classroom has this code. Check it with your teacher.',
+    loading: 'Opening the classroom…',
+    noHymnsYet: 'No hymns have been assigned yet. Open this classroom again later.',
+    reportCopied: 'Your progress was copied. Paste it in a message to your teacher.',
 };
 const ar: typeof en = {
     title: 'الفصل',
@@ -69,7 +90,7 @@ const ar: typeof en = {
     of: (t: string) => `مع ${t}`,
     // A classroom's page, for its teacher
     share: '↗ أرسل رابط الفصل',
-    shareHint: 'أرسله لكل من في الفصل. عندما تضيف ألحانًا، أرسله مرة أخرى: فتحه يضيف الألحان الجديدة.',
+    shareHint: 'أرسله لكل من في الفصل. مع رمز الفصل تصلهم الألحان التي تضيفها لاحقًا تلقائيًا؛ وبدونه أرسل الرابط مرة أخرى.',
     assigned: 'الألحان المطلوب تعلّمها',
     noneAssigned: 'لا ألحان بعد. ابحث عنها بالأسفل واضغط «أضف».',
     find: 'ابحث عن لحن لإضافته',
@@ -80,7 +101,6 @@ const ar: typeof en = {
     classroomName: 'اسم الفصل',
     delete: 'احذف هذا الفصل',
     deleteSure: 'حذف هذا الفصل؟ يحتفظ الطلاب الذين انضموا بألحانه.',
-    needHymns: 'أضف لحنًا واحدًا على الأقل أولًا.',
     invite: (name: string, teacher: string, url: string) => `انضم إلى فصلي «${name}» في تطبيق التسبحة القبطية، مع الألحان المطلوب تعلّمها${teacher ? ` (${teacher})` : ''}:\n${url}`,
     // A classroom's link, for its students
     classOf: 'فصل',
@@ -98,6 +118,28 @@ const ar: typeof en = {
     notYet: 'لم يُشغَّل بعد',
     leave: 'اخرج من هذا الفصل',
     unreadable: 'تعذّرت قراءة رابط الفصل. اطلب من معلّمك أن يرسله مرة أخرى.',
+    // Class codes
+    codeTitle: 'رمز الفصل',
+    getCode: 'احصل على رمز للفصل',
+    codeHint: 'يكتبه الطلاب في «تعلّم» › الفصل › انضم برمز. الألحان التي تضيفها لاحقًا تصلهم عن طريق الرمز تلقائيًا.',
+    gettingCode: 'جارٍ الحصول على رمز…',
+    shareCode: '↗ أرسل الرمز',
+    codeInvite: (name: string, teacher: string, code: string, url: string) =>
+      `انضم إلى فصلي «${name}»${teacher ? ` (${teacher})` : ''} في تطبيق التسبحة القبطية: افتح «تعلّم» › الفصل › انضم برمز واكتب ${code}، أو افتح هذا الرابط:\n${url}`,
+    noInternet: 'تعذّر الوصول إلى copticpsalmody.com. تأكد من الإنترنت وحاول مرة أخرى.',
+    synced: '✓ محدَّث',
+    syncing: 'جارٍ تحديث الرمز…',
+    syncFailed: 'الرمز لم يُحدَّث بعد: تأكد من الإنترنت.',
+    tryAgain: 'اضغط لإعادة المحاولة.',
+    copied: 'تم النسخ. الصقه في رسالة لإرساله.',
+    joinWithCode: 'انضم برمز',
+    codePlaceholder: 'رمز الفصل (مثل K7M 4QP)',
+    joinCode: 'انضم',
+    badCode: 'رمز الفصل ٦ حروف وأرقام.',
+    codeMissing: 'لا يوجد فصل بهذا الرمز. تأكد منه مع معلّمك.',
+    loading: 'جارٍ فتح الفصل…',
+    noHymnsYet: 'لم تُضف ألحان بعد. افتح هذا الفصل مرة أخرى لاحقًا.',
+    reportCopied: 'تم نسخ تقدّمك. الصقه في رسالة إلى معلّمك.',
 };
 export const classroomWords: Record<AppLanguage, typeof en> = { en, ar };
 
@@ -118,5 +160,6 @@ export const createClassroomStyles = (colors: AlhanPalette) =>
     pressed: { backgroundColor: colors.surfacePressed },
     name: { fontSize: 17, fontWeight: '600', color: colors.text },
     sub: { fontSize: 13, color: colors.muted, marginTop: 2 },
+    code: { fontSize: 36, fontWeight: '700', letterSpacing: 4, color: colors.gold, textAlign: 'center', fontVariant: ['tabular-nums'] },
     danger: { fontSize: 15, fontWeight: '600', color: colors.fast },
   });

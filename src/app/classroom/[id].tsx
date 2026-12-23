@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Pressable, Share, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
 import { createAlhanStyles, goBackOrHome, ScreenShell, withCopticFont, withoutNumber } from '@/components/alhan-ui';
 import { classroomWords, createClassroomStyles } from '@/components/classroom-ui';
@@ -8,12 +8,14 @@ import { successFeedback, tapFeedback } from '@/components/haptics';
 import { useHymnSearch } from '@/components/hymn-search';
 import { hymnTrack } from '@/components/hymn-tracks';
 import { SectionHeader } from '@/components/lists';
+import { confirmThen, notify, shareText } from '@/components/share-text';
 import { classWebUrl } from '@/constants/site';
 import { displayTitle } from '@/data/arabic-titles';
 import { titleLines } from '@/data/hymn-titles';
 import { Hymn } from '@/data/hymns';
 import { useAlhanColors, useThemedStyles } from '@/hooks/use-alhan-colors';
-import { assignHymn, deleteClassroom, unassignHymn, updateClassroom, useTeaching } from '@/hooks/use-classrooms';
+import { classSignature, getClassCode, needsSync, showCode, syncClassroom } from '@/hooks/class-codes';
+import { assignHymn, deleteClassroom, getTeachingClassroom, unassignHymn, updateClassroom, useTeaching } from '@/hooks/use-classrooms';
 import { findHymn } from '@/hooks/use-playlist';
 import { AppLanguage, useSettings } from '@/hooks/use-settings';
 
@@ -35,6 +37,28 @@ export default function ClassroomScreen() {
   const classroom = useTeaching().find((c) => c.id === id);
   const [query, setQuery] = useState('');
   const { results } = useHymnSearch(query, 20);
+  const [gettingCode, setGettingCode] = useState(false);
+  // The classroom as it was when sending it to its code last failed (no internet)
+  const [failedAs, setFailedAs] = useState<string | null>(null);
+
+  // A classroom with a code sends each change to it a moment after it is made (and on leaving the page), so the
+  // students opening the code see the hymns as they are now
+  const dirty = !!classroom && needsSync(classroom);
+  const signature = classroom ? classSignature(classroom) : '';
+  useEffect(() => {
+    if (!dirty || !id) return;
+    const timer = setTimeout(() => {
+      syncClassroom(id).then((ok) => setFailedAs(ok ? null : signature));
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [dirty, signature, id]);
+  useEffect(
+    () => () => {
+      const c = id ? getTeachingClassroom(id) : undefined;
+      if (c && needsSync(c)) syncClassroom(c.id);
+    },
+    [id]
+  );
 
   if (!classroom) {
     return (
@@ -45,22 +69,28 @@ export default function ClassroomScreen() {
   }
 
   const share = () => {
-    if (!classroom.items.length) return Alert.alert(t.needHymns);
     tapFeedback();
-    Share.share({ message: t.invite(classroom.name, classroom.teacher, classWebUrl(classroom)) }).catch(() => {});
+    shareText(t.invite(classroom.name, classroom.teacher, classWebUrl(classroom)), t.copied);
+  };
+  const getCode = async () => {
+    if (gettingCode) return;
+    tapFeedback();
+    setGettingCode(true);
+    const code = await getClassCode(classroom.id);
+    setGettingCode(false);
+    if (code) successFeedback();
+    else notify(t.noInternet);
+  };
+  const shareCode = () => {
+    if (!classroom.code) return;
+    tapFeedback();
+    shareText(t.codeInvite(classroom.name, classroom.teacher, showCode(classroom.code), classWebUrl(classroom)), t.copied);
   };
   const remove = () =>
-    Alert.alert(t.deleteSure, undefined, [
-      { text: t.cancel, style: 'cancel' },
-      {
-        text: t.delete,
-        style: 'destructive',
-        onPress: () => {
-          deleteClassroom(classroom.id);
-          goBackOrHome();
-        },
-      },
-    ]);
+    confirmThen(t.deleteSure, t.delete, t.cancel, () => {
+      deleteClassroom(classroom.id);
+      goBackOrHome();
+    });
 
   const field = (label: string, value: string, onChange: (v: string) => void) => (
     <View style={{ gap: 4 }}>
@@ -103,6 +133,45 @@ export default function ClassroomScreen() {
         <Text style={[shared.controlText, shared.playAllText]}>{t.share}</Text>
       </Pressable>
       <Text style={[styles.hint, textAlign, { marginTop: 8 }]}>{t.shareHint}</Text>
+
+      <SectionHeader title={t.codeTitle} />
+      <View style={[styles.group, styles.form]}>
+        {classroom.code ? (
+          <>
+            <Text selectable style={styles.code} accessibilityLabel={`${t.codeTitle}: ${classroom.code.split('').join(' ')}`}>
+              {showCode(classroom.code)}
+            </Text>
+            {dirty && failedAs === signature ? (
+              <Pressable
+                onPress={() => {
+                  setFailedAs(null);
+                  syncClassroom(classroom.id).then((ok) => setFailedAs(ok ? null : signature));
+                }}
+                accessibilityRole="button"
+                style={({ pressed }) => pressed && shared.pressed}>
+                <Text style={[styles.sub, { textAlign: 'center', marginTop: 0 }]}>{`${t.syncFailed} ${t.tryAgain}`}</Text>
+              </Pressable>
+            ) : (
+              <Text style={[styles.sub, { textAlign: 'center', marginTop: 0 }]}>{dirty ? t.syncing : t.synced}</Text>
+            )}
+            <Pressable
+              onPress={shareCode}
+              accessibilityRole="button"
+              style={({ pressed }) => [shared.controlButton, pressed && shared.pressed]}>
+              <Text style={shared.controlText}>{t.shareCode}</Text>
+            </Pressable>
+          </>
+        ) : (
+          <Pressable
+            onPress={getCode}
+            disabled={gettingCode}
+            accessibilityRole="button"
+            style={({ pressed }) => [shared.controlButton, pressed && shared.pressed]}>
+            {gettingCode ? <ActivityIndicator color={colors.gold} /> : <Text style={shared.controlText}>{t.getCode}</Text>}
+          </Pressable>
+        )}
+        <Text style={[styles.hint, textAlign, { marginBottom: 0 }]}>{gettingCode ? t.gettingCode : t.codeHint}</Text>
+      </View>
 
       <SectionHeader title={`${t.assigned} · ${t.hymns(classroom.items.length)}`} />
       {classroom.items.length ? (

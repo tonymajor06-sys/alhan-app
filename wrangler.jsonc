@@ -9,6 +9,8 @@
     { "pattern": "copticpsalmody.com", "custom_domain": true },
     { "pattern": "www.copticpsalmody.com", "custom_domain": true }
   ],
+  // Classroom codes (Learn > Classroom): each code's classroom, kept for its students to join (free KV)
+  "kv_namespaces": [{ "binding": "CLASSES", "id": "78e14354ac044dd7bbdd33488ea58ca4" }],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

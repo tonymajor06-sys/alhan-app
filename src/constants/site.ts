@@ -31,11 +31,15 @@ export const listWebUrl = (name: string, items: { hymnId: string; language: Lang
 
 // A classroom's link (Settings > Classroom): its name, the teacher, an id so a link shared again updates the same
 // classroom, and its hymns as in a shared list, e.g. /class?c=lq3x9a2b&n=Deacons&t=Mina&h=annual-....c
-// (copticpsalmody://class?... opens the same page in the app)
-export const classPath = (c: { id: string; name: string; teacher: string; items: { hymnId: string; language: LanguageType }[] }) =>
-  `class?c=${encodeURIComponent(c.id)}&n=${encodeURIComponent(c.name)}&t=${encodeURIComponent(c.teacher)}&h=${c.items
-    .map((i) => `${hymnSlug(i.hymnId)}.${languageCodes[i.language]}`)
-    .join(',')}`;
+// (copticpsalmody://class?... opens the same page in the app). With a class code (k=...) the page reads the
+// classroom as it is now, so hymns assigned since the link was sent are there too.
+export const classPath = (c: { id: string; name: string; teacher: string; code?: string; items: { hymnId: string; language: LanguageType }[] }) =>
+  `class?c=${encodeURIComponent(c.id)}&n=${encodeURIComponent(c.name)}&t=${encodeURIComponent(c.teacher)}&h=${classHymns(c.items)}${
+    c.code ? `&k=${c.code}` : ''
+  }`;
+// A classroom's hymns as in a shared list's "h"
+export const classHymns = (items: { hymnId: string; language: LanguageType }[]) =>
+  items.map((i) => `${hymnSlug(i.hymnId)}.${languageCodes[i.language]}`).join(',');
 export const classWebUrl = (c: Parameters<typeof classPath>[0]) => `${WEB_BASE_URL}/${classPath(c)}`;
 export const classAppUrl = (c: Parameters<typeof classPath>[0]) => `copticpsalmody://${classPath(c)}`;
 

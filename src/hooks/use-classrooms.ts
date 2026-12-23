@@ -4,16 +4,23 @@ import { readSetting, writeSetting } from './settings-storage';
 import { setLearnStatus, getLearnList } from './use-learning';
 import type { PlaylistItem } from './use-playlist';
 
-// Classrooms (Settings > Classroom, 2026-12-22, the owner's request). A teacher makes one, assigns hymns to learn and
+// Classrooms (Learn > Classroom, 2026-12-22, the owner's request). A teacher makes one, assigns hymns to learn and
 // shares its link with everybody; a student who opens the link joins it, and its hymns go on their Hymns to learn.
-// Everything is in the link and on each phone: no accounts and no server. When the teacher assigns more hymns they
-// share the link again, and opening it adds the new ones. Students send their progress back as a message.
+// Everything is in the link and on each phone, no accounts. A teacher can also get a class code (kept on the website,
+// worker/index.ts, with the hymns as they are now): students type it in to join, and a link with the code shows the
+// hymns assigned since. Opening it again adds the new ones. Students send their progress back as a message.
 export interface Classroom {
   // Made when the classroom is made, so a link shared again updates the same classroom on the students' phones
   id: string;
   name: string;
   teacher: string;
   items: PlaylistItem[];
+  // Its class code (six letters and digits, kept on the website: students type it in to join)
+  code?: string;
+  // The teacher's own: only the phone that made the code can change what it holds
+  secret?: string;
+  // What the code last held (classSignature), so a change not yet sent is sent when the page is opened again
+  syncedAs?: string;
 }
 
 const TEACHING_KEY = 'alhan-classrooms-teaching';
@@ -51,6 +58,8 @@ export function createClassroom(name: string, teacher: string): string {
   return id;
 }
 
+export const getTeachingClassroom = (id: string) => teaching.find((c) => c.id === id);
+
 export function updateClassroom(id: string, patch: Partial<Omit<Classroom, 'id'>>) {
   teaching = teaching.map((c) => (c.id === id ? { ...c, ...patch } : c));
   save();
@@ -84,7 +93,8 @@ export function joinClassroom(classroom: Classroom): number {
       added += 1;
     }
   }
-  joined = before ? joined.map((c) => (c.id === classroom.id ? classroom : c)) : [...joined, classroom];
+  const { secret: _secret, syncedAs: _syncedAs, ...kept } = classroom;
+  joined = before ? joined.map((c) => (c.id === classroom.id ? kept : c)) : [...joined, kept];
   save();
   return added;
 }

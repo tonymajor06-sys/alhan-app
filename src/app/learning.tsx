@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Alert, Pressable, Share, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { createAlhanStyles, goBackOrHome, hymnHref, ScreenShell, withCopticFont } from '@/components/alhan-ui';
+import { classroomWords } from '@/components/classroom-ui';
 import { tapFeedback } from '@/components/haptics';
 import { learnBadges, serviceProgress } from '@/components/learn-badges';
 import { practiceStrings } from '@/components/practice-strings';
 import { progressReport } from '@/components/progress-report';
+import { notify, shareText } from '@/components/share-text';
 import { titleLines } from '@/data/hymn-titles';
 import { useAlhanColors, useThemedStyles } from '@/hooks/use-alhan-colors';
 import { currentStreak, hymnsWithStatus, LearnStatus, longestStreak, setLearnStatus, todaysReview, useLearning, usePracticeDays } from '@/hooks/use-learning';
@@ -46,9 +48,9 @@ export default function LearningScreen() {
 
   // The progress for a teacher, sent as a message to whoever the student chooses
   const sendProgress = () => {
-    if (!settings.studentName.trim()) return Alert.alert(p.teacherNeedName);
+    if (!settings.studentName.trim()) return notify(p.teacherNeedName);
     tapFeedback();
-    Share.share({ message: progressReport(settings.studentName, entries, getListeningLog(), days, lang) }).catch(() => {});
+    shareText(progressReport(settings.studentName, entries, getListeningLog(), days, lang), classroomWords[lang].reportCopied);
   };
 
   const open = (id: string) => router.push({ ...hymnHref(id), params: { ...hymnHref(id).params, learn: '1' } });

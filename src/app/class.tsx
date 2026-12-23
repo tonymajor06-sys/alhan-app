@@ -1,27 +1,29 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
-import { useState } from 'react';
-import { Alert, Linking, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Linking, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
 import { createAlhanStyles, goBackOrHome, hymnHref, ScreenShell, withCopticFont } from '@/components/alhan-ui';
 import { classroomWords, createClassroomStyles } from '@/components/classroom-ui';
 import { successFeedback, tapFeedback } from '@/components/haptics';
 import { SectionHeader } from '@/components/lists';
 import { progressReport } from '@/components/progress-report';
+import { notify, shareText } from '@/components/share-text';
 import { classAppUrl, parseListItems } from '@/constants/site';
 import { titleLines } from '@/data/hymn-titles';
 import { locateHymn } from '@/data/search';
+import { cleanCode, fetchClassroom, FetchedClass, isCode } from '@/hooks/class-codes';
 import { useAlhanColors, useThemedStyles } from '@/hooks/use-alhan-colors';
 import { Classroom, joinClassroom, leaveClassroom, useJoined } from '@/hooks/use-classrooms';
 import { useLearning, usePracticeDays } from '@/hooks/use-learning';
 import { getListeningLog, useListeningLog } from '@/hooks/use-listening';
 import { updateSettings, useSettings } from '@/hooks/use-settings';
 
-// A classroom's link (/class?c=...&n=...&t=...&h=..., see classPath): its name, teacher and hymns to learn, Join (the
+// A classroom's link (/class?c=...&n=...&t=...&h=...&k=..., see classPath): its name, teacher and hymns to learn, Join (the
 // hymns go on Hymns to learn; opened again, the new ones are added), how each hymn is going, and Send my progress.
 // Opens on the website too, with a button to open it in the app.
 export default function ClassLinkScreen() {
-  const { c, n, t: teacherParam, h } = useLocalSearchParams<{ c?: string; n?: string; t?: string; h?: string }>();
+  const { c, n, t: teacherParam, h, k } = useLocalSearchParams<{ c?: string; n?: string; t?: string; h?: string; k?: string }>();
   const settings = useSettings();
   const lang = settings.language;
   const t = classroomWords[lang];
@@ -37,33 +39,52 @@ export default function ClassLinkScreen() {
   const joinedAll = useJoined();
   const [message, setMessage] = useState<string | null>(null);
 
+  // With a class code, the classroom as the teacher has it now (hymns assigned since the link was sent); the link's
+  // own copy is shown meanwhile, and stays when there is no internet
+  const code = isCode(cleanCode(k ?? '')) ? cleanCode(k ?? '') : undefined;
+  const [answer, setAnswer] = useState<{ code: string; found: FetchedClass | null } | null>(null);
+  const fetched = answer && answer.code === code ? answer.found : null;
+  const fetching = !!code && answer?.code !== code;
+  useEffect(() => {
+    if (!code) return;
+    let live = true;
+    fetchClassroom(code).then((found) => {
+      if (live) setAnswer({ code, found: found && found !== 'missing' ? found : null });
+    });
+    return () => {
+      live = false;
+    };
+  }, [code]);
+
   // Hymns no longer in the app (or a link cut short) are left out
   const classroom: Classroom = {
-    id: (c ?? '').trim(),
-    name: (n ?? '').trim() || t.classOf,
-    teacher: (teacherParam ?? '').trim(),
-    items: parseListItems(h).flatMap(({ slug, language }) => {
+    id: (fetched?.id ?? c ?? '').trim(),
+    name: (fetched?.name ?? n ?? '').trim() || t.classOf,
+    teacher: (fetched?.teacher ?? teacherParam ?? '').trim(),
+    code,
+    items: (fetched?.items ?? parseListItems(h)).flatMap(({ slug, language }) => {
       const hymn = locateHymn(slug)?.hymn;
       return hymn ? [{ hymnId: hymn.id, language }] : [];
     }),
   };
   const joined = joinedAll.find((x) => x.id === classroom.id);
   const newCount = joined ? classroom.items.filter((i) => !joined.items.some((j) => j.hymnId === i.hymnId)).length : 0;
-  const readable = !!classroom.id && classroom.items.length > 0;
+  // A classroom can be joined before its hymns are assigned (they come through its code, or a link sent again)
+  const readable = !!classroom.id;
 
   const join = () => {
     successFeedback();
     setMessage(t.joinedAdded(joinClassroom(classroom)));
   };
   const send = () => {
-    if (!settings.studentName.trim()) return Alert.alert(t.needYourName);
+    if (!settings.studentName.trim()) return notify(t.needYourName);
     tapFeedback();
     const report = progressReport(settings.studentName, learnList, getListeningLog(), days, lang, new Date(), {
       name: classroom.name,
       teacher: classroom.teacher,
       hymnIds: classroom.items.map((i) => i.hymnId),
     });
-    Share.share({ message: report }).catch(() => {});
+    shareText(report, t.reportCopied);
   };
 
   return (
@@ -73,7 +94,12 @@ export default function ClassLinkScreen() {
         <meta property="og:title" content={classroom.name} />
         <meta property="og:description" content="A classroom of hymns to learn on Coptic Psalmody." />
       </Head>
-      {!readable ? (
+      {!readable && fetching ? (
+        <View style={{ paddingVertical: 24, alignItems: 'center', gap: 10 }}>
+          <ActivityIndicator color={colors.gold} />
+          <Text style={[styles.hint, { textAlign: 'center' }]}>{t.loading}</Text>
+        </View>
+      ) : !readable ? (
         <Text style={[shared.emptyText, textAlign]}>{t.unreadable}</Text>
       ) : (
         <>
@@ -125,7 +151,8 @@ export default function ClassLinkScreen() {
           ) : null}
 
           <SectionHeader title={`${t.assigned} · ${t.hymns(classroom.items.length)}`} />
-          <View style={styles.group}>
+          {!classroom.items.length ? <Text style={[styles.hint, textAlign]}>{fetching ? t.loading : t.noHymnsYet}</Text> : null}
+          <View style={[styles.group, !classroom.items.length && { display: 'none' }]}>
             {classroom.items.map((item, i) => {
               const hymn = locateHymn(item.hymnId)!.hymn;
               const { main, coptic } = titleLines(hymn, lang, settings.titleStyle);

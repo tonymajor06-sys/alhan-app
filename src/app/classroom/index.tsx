@@ -1,17 +1,19 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
 import { createAlhanStyles, goBackOrHome, ScreenShell } from '@/components/alhan-ui';
 import { successFeedback } from '@/components/haptics';
 import { SectionHeader } from '@/components/lists';
+import { notify } from '@/components/share-text';
 import { classroomWords, createClassroomStyles as createStyles } from '@/components/classroom-ui';
 import { classPath } from '@/constants/site';
+import { cleanCode, fetchClassroom, isCode } from '@/hooks/class-codes';
 import { useAlhanColors, useThemedStyles } from '@/hooks/use-alhan-colors';
 import { Classroom, createClassroom, useJoined, useTeaching } from '@/hooks/use-classrooms';
 import { updateSettings, useSettings } from '@/hooks/use-settings';
 
-// Settings > Classroom: the classrooms the person teaches (each opens to assign hymns and share its link) and the
+// Learn > Classroom: the classrooms the person teaches (each opens to assign hymns and share its link) and the
 // ones they have joined from a link
 export default function ClassroomsScreen() {
   const settings = useSettings();
@@ -27,9 +29,26 @@ export default function ClassroomsScreen() {
   const joined = useJoined();
   const [making, setMaking] = useState(false);
   const [name, setName] = useState('');
+  const [code, setCode] = useState('');
+  const [opening, setOpening] = useState(false);
+
+  // A class code typed in: the classroom it holds opens on its page, to join
+  const joinWithCode = async () => {
+    const typed = cleanCode(code);
+    if (!isCode(typed)) return notify(t.badCode);
+    if (opening) return;
+    setOpening(true);
+    const found = await fetchClassroom(typed);
+    setOpening(false);
+    if (found === 'missing') return notify(t.codeMissing);
+    if (!found) return notify(t.noInternet);
+    successFeedback();
+    setCode('');
+    router.push({ pathname: '/class', params: { c: found.id, n: found.name, t: found.teacher, h: found.h, k: found.code } });
+  };
 
   const make = () => {
-    if (!name.trim() || !settings.studentName.trim()) return Alert.alert(t.needName);
+    if (!name.trim() || !settings.studentName.trim()) return notify(t.needName);
     successFeedback();
     const id = createClassroom(name, settings.studentName);
     setMaking(false);
@@ -104,6 +123,33 @@ export default function ClassroomsScreen() {
       )}
 
       <SectionHeader title={t.joined} />
+      <View style={[styles.group, styles.form]}>
+        <Text style={[styles.name, textAlign]}>{t.joinWithCode}</Text>
+        <View style={[rowDirection, { gap: 8, alignItems: 'center' }]}>
+          <View style={[shared.searchField, rowDirection, { flex: 1 }]}>
+            <TextInput
+              value={code}
+              onChangeText={setCode}
+              placeholder={t.codePlaceholder}
+              placeholderTextColor={colors.muted}
+              autoCorrect={false}
+              autoCapitalize="characters"
+              maxLength={12}
+              returnKeyType="go"
+              onSubmitEditing={joinWithCode}
+              accessibilityLabel={t.joinWithCode}
+              style={[shared.searchInput, textAlign]}
+            />
+          </View>
+          <Pressable
+            onPress={joinWithCode}
+            disabled={opening}
+            accessibilityRole="button"
+            style={({ pressed }) => [shared.controlButton, shared.playAllButton, { minWidth: 80 }, pressed && shared.pressed]}>
+            {opening ? <ActivityIndicator color={colors.onGold} /> : <Text style={[shared.controlText, shared.playAllText]}>{t.joinCode}</Text>}
+          </Pressable>
+        </View>
+      </View>
       {joined.length ? (
         <View style={styles.group}>
           {joined.map((c, i) => row(c, i, () => router.push(`/${classPath(c)}` as never), `${t.of(c.teacher)} · ${t.hymns(c.items.length)}`))}
