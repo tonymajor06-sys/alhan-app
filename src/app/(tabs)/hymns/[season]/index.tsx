@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, Image, Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 
 import { createAlhanStyles, goBackOrHome, ScreenShell, strings, withoutNumber } from '@/components/alhan-ui';
-import { successFeedback } from '@/components/haptics';
+import { pressFeedback } from '@/components/haptics';
 import { ListSearch } from '@/components/hymn-search';
+import { hymnTracks } from '@/components/hymn-tracks';
 import { ListGroup, ListRow, localDigits } from '@/components/lists';
 import { SaintList } from '@/components/saint-tab';
 import { seasonArt } from '@/constants/season-art';
@@ -12,18 +13,12 @@ import { toArabicDigits } from '@/data/coptic-calendar';
 import { flattenHymns, seasons, Service } from '@/data/hymns';
 import { SeasonSection, seasonSections } from '@/data/season-feasts';
 import { useThemedStyles } from '@/hooks/use-alhan-colors';
-import { canDownload, downloadAll, useAudioDownloads } from '@/hooks/use-audio-downloads';
+import { playQueue } from '@/hooks/use-audio-queue';
 import { useSettings } from '@/hooks/use-settings';
 
-const seasonDownload = {
-  en: {
-    save: (n: number) => `⬇ Save this season offline · ${n} ${n === 1 ? 'recording' : 'recordings'}`,
-    saving: (done: number, n: number) => `Downloading ${done} of ${n}…`,
-  },
-  ar: {
-    save: (n: number) => `⬇ حفظ هذه المناسبة بدون إنترنت · ${toArabicDigits(n)} تسجيل`,
-    saving: (done: number, n: number) => `جارٍ التنزيل ${toArabicDigits(done)} من ${toArabicDigits(n)}…`,
-  },
+const seasonPlay = {
+  en: { play: (n: number) => `▶ Play all · ${n} ${n === 1 ? 'hymn' : 'hymns'}` },
+  ar: { play: (n: number) => `▶ تشغيل الكل · ${toArabicDigits(n)} ${n >= 3 && n <= 10 ? 'ألحان' : 'لحن'}` },
 };
 
 export async function generateStaticParams(): Promise<Record<string, string>[]> {
@@ -42,7 +37,6 @@ export default function SeasonScreen() {
   const rowDirection = isRTL ? styles.rowReverse : styles.row;
   const textAlign = isRTL ? styles.alignRight : styles.alignLeft;
   const season = seasons.find((s) => s.id === seasonId);
-  const downloads = useAudioDownloads();
 
   if (!season) {
     return (
@@ -61,21 +55,22 @@ export default function SeasonScreen() {
   const shown = openFeast ? openFeast.services : season.services;
 
   const art = seasonArt[season.id];
-  // Every recording in the season (or the feast) that streams from the internet, so it can be saved for church
-  // without signal
-  const seasonFiles = [
-    ...new Set(
-      shown
-        .flatMap((service) => flattenHymns(service.hymns))
-        .flatMap((hymn) => hymn.versions.flatMap((v) => [v.audio, ...(v.otherAudio ?? [])]))
-        .filter((f): f is string => !!f && canDownload(f))
-    ),
-  ];
-  const savedCount = seasonFiles.filter((f) => downloads.downloaded.has(f)).length;
-  const saving = seasonFiles.some((f) => downloads.downloading.has(f));
-  const saveSeason = async () => {
-    if (await downloadAll(seasonFiles)) successFeedback();
-    else Alert.alert(t.downloadFailed);
+  // Every hymn of the season (or the feast) with a recording, in the order of its services, to listen to one after
+  // another (2026-12-22, the owner's request, instead of saving the season offline). A recording in more than one
+  // service plays once.
+  const seenFiles = new Set<string>();
+  const seasonTracks = hymnTracks(
+    shown.flatMap((service) => flattenHymns(service.hymns)),
+    lang
+  ).filter((track) => {
+    const key = track.file ?? track.hymnId;
+    if (seenFiles.has(key)) return false;
+    seenFiles.add(key);
+    return true;
+  });
+  const playSeason = (shuffle: boolean) => {
+    pressFeedback();
+    playQueue(seasonTracks, 0, 'single', shuffle);
   };
   const serviceName = (service: Service) => {
     const name = displayTitle(service, lang);
@@ -135,20 +130,21 @@ export default function SeasonScreen() {
           <Text style={[styles.seasonHeaderAbout, textAlign]}>{art.about[lang]}</Text>
         </View>
       ) : null}
-      {seasonFiles.length > 0 ? (
-        <Pressable
-          onPress={saveSeason}
-          disabled={saving || savedCount === seasonFiles.length}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.playlistButton, styles.playlistDownload, pressed && styles.pressed, saving && styles.disabled]}>
-          <Text style={styles.controlText}>
-            {savedCount === seasonFiles.length
-              ? t.downloaded
-              : saving
-                ? seasonDownload[lang].saving(savedCount, seasonFiles.length)
-                : seasonDownload[lang].save(seasonFiles.length - savedCount)}
-          </Text>
-        </Pressable>
+      {seasonTracks.length > 0 ? (
+        <View style={[styles.audioControls, styles.playlistActions, rowDirection]}>
+          <Pressable
+            onPress={() => playSeason(false)}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.controlButton, styles.playAllButton, pressed && styles.pressed]}>
+            <Text style={[styles.controlText, styles.playAllText]}>{seasonPlay[lang].play(seasonTracks.length)}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => playSeason(true)}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.controlButton, pressed && styles.pressed]}>
+            <Text style={styles.controlText}>{t.shufflePlay}</Text>
+          </Pressable>
+        </View>
       ) : null}
       {/* Other lists the saints, each opening on a page with their Veneration, Doxology, Intercessions... */}
       {season.id === 'other' ? (
