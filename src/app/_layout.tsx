@@ -18,7 +18,7 @@ import { syncSeasonWidget } from '@/widgets/season-widget-sync';
 export const ErrorBoundary = ErrorScreen;
 
 export default function RootLayout() {
-  const { language, feastReminders, saintReminders, saintRemindersFor, mySaints } = useSettings();
+  const { language, feastReminders, saintReminders, saintRemindersFor, mySaints, prayerHours } = useSettings();
   const today = useTodayJdn();
   const colors = useAlhanColors();
   // Coptic text uses this font everywhere; wait for it so Coptic never flashes in the fallback font
@@ -31,8 +31,8 @@ export default function RootLayout() {
 
   // Likewise the feast reminders, which only cover the next few months at a time
   useEffect(() => {
-    syncFeastReminders(language, feastReminders, saintReminders, saintRemindersFor === 'chosen' ? mySaints : null);
-  }, [language, feastReminders, saintReminders, saintRemindersFor, mySaints, today]);
+    syncFeastReminders(language, feastReminders, saintReminders, saintRemindersFor === 'chosen' ? mySaints : null, prayerHours);
+  }, [language, feastReminders, saintReminders, saintRemindersFor, mySaints, prayerHours, today]);
 
   useReminderNavigation();
   useHomeScreenQuickActions(language, today);
@@ -80,6 +80,7 @@ export default function RootLayout() {
           <Stack.Screen name="privacy" />
           <Stack.Screen name="downloads" />
           <Stack.Screen name="my-saints" />
+          <Stack.Screen name="prayer-hours" />
           <Stack.Screen name="support" />
           {/* Back only from the screen's left edge (not a swipe anywhere, iOS 26's default), so sliding along the
               recording's seek bar moves through the hymn instead of leaving it */}

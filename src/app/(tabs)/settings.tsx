@@ -17,6 +17,8 @@ import {
   updateSettings,
   useSettings,
 } from '@/hooks/use-settings';
+import { toArabicDigits } from '@/data/coptic-calendar';
+import { prayerHours } from '@/data/prayer-hours';
 import { stSaints } from '@/data/st-saints';
 import { requestReminderPermission } from '@/notifications/feast-reminders';
 
@@ -38,6 +40,9 @@ const strings = {
     notifications: 'Notifications',
     look: 'Look',
     mySaints: 'Saints to be reminded of',
+    prayerHours: 'Prayer of the Hours',
+    prayerHoursOff: 'A reminder at the hours of the Agpeya you choose',
+    prayerHoursOn: (names: string[]) => (names.length > 2 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(' and ')),
     mySaintsAll: 'Every saint with a Veneration',
     mySaintsNone: 'No saints chosen yet',
     mySaintsChosen: (names: string[]) => (names.length > 2 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(' and ')),
@@ -75,6 +80,9 @@ const strings = {
     notifications: 'الإشعارات',
     look: 'الشكل',
     mySaints: 'القديسون للتذكير',
+    prayerHours: 'صلوات السواعي',
+    prayerHoursOff: 'تذكير في ساعات الأجبية التي تختارها',
+    prayerHoursOn: (names: string[]) => (names.length > 2 ? `${names.slice(0, 2).join('، ')} و${toArabicDigits(names.length - 2)} غيرها` : names.join(' و')),
     mySaintsAll: 'كل قديس له تمجيد',
     mySaintsNone: 'لم تختر قديسين بعد',
     mySaintsChosen: (names: string[]) => (names.length > 2 ? `${names.slice(0, 2).join('، ')} و${names.length - 2} آخرون` : names.join(' و')),
@@ -154,7 +162,7 @@ export default function SettingsScreen() {
     </Pressable>
   );
 
-  const linkRow = (label: string, href: '/support' | '/privacy' | '/downloads' | '/my-saints', first = false, hint?: string) => (
+  const linkRow = (label: string, href: '/support' | '/privacy' | '/downloads' | '/my-saints' | '/prayer-hours', first = false, hint?: string) => (
     <Pressable
       onPress={() => router.push(href)}
       accessibilityRole="link"
@@ -204,6 +212,10 @@ export default function SettingsScreen() {
   const chosenNames = settings.mySaints.filter((id) => stSaints[id]).map((id) => stSaints[id].name[lang]);
   const mySaintsHint =
     settings.saintRemindersFor === 'all' ? t.mySaintsAll : chosenNames.length ? t.mySaintsChosen(chosenNames) : t.mySaintsNone;
+
+  // Short names (without "(the First Hour)") of the prayer hours chosen
+  const hourNames = prayerHours.filter((h) => typeof settings.prayerHours[h.id] === 'number').map((h) => h.name[lang].replace(/ \(.*\)$/, ''));
+  const prayerHoursHint = hourNames.length ? t.prayerHoursOn(hourNames) : t.prayerHoursOff;
 
   const hymnLanguages: { key: LanguageType | null; label: string }[] = [{ key: null, label: t.automatic }, ...languageLabels[lang]];
 
@@ -309,6 +321,7 @@ export default function SettingsScreen() {
               {switchRow(t.reminders, t.remindersHint, settings.feastReminders, toggleReminders, true)}
               {switchRow(t.saintReminders, t.saintRemindersHint, settings.saintReminders, toggleSaintReminders)}
               {settings.saintReminders ? linkRow(t.mySaints, '/my-saints', false, mySaintsHint) : null}
+              {linkRow(t.prayerHours, '/prayer-hours', false, prayerHoursHint)}
             </View>
           )
         : null}

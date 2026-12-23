@@ -23,6 +23,9 @@ export interface Settings {
   // of stSaints, as in Hymns of the Saints, with a Veneration or not; kept while 'all' is chosen)
   saintRemindersFor: 'all' | 'chosen';
   mySaints: string[];
+  // Prayer of the Hours: a notification every day at each hour of the Agpeya chosen, by its id in prayer-hours.ts, at
+  // the time chosen for it (minutes after midnight); none chosen at first (phone apps only)
+  prayerHours: Record<string, number>;
   // When a hymn's recording ends, play the next hymn in the service that has one and open its words
   playNext: boolean;
   titleStyle: TitleStyle;
@@ -54,6 +57,7 @@ const loadSettings = (): Settings => {
     saintReminders: true,
     saintRemindersFor: 'all',
     mySaints: [],
+    prayerHours: {},
     playNext: true,
     titleStyle: 'both',
     theme: 'system',
