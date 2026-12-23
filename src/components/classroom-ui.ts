@@ -160,6 +160,8 @@ export const createClassroomStyles = (colors: AlhanPalette) =>
     pressed: { backgroundColor: colors.surfacePressed },
     name: { fontSize: 17, fontWeight: '600', color: colors.text },
     sub: { fontSize: 13, color: colors.muted, marginTop: 2 },
+    // The app's control buttons grow to share a row; on these pages they stand one under another
+    button: { flexGrow: 0, flexBasis: 'auto', paddingVertical: 10 },
     code: { fontSize: 36, fontWeight: '700', letterSpacing: 4, color: colors.gold, textAlign: 'center', fontVariant: ['tabular-nums'] },
     danger: { fontSize: 15, fontWeight: '600', color: colors.fast },
   });

@@ -108,7 +108,7 @@ export default function ClassroomsScreen() {
             <Pressable
               onPress={() => setMaking(false)}
               accessibilityRole="button"
-              style={({ pressed }) => [shared.controlButton, pressed && shared.pressed]}>
+              style={({ pressed }) => [shared.controlButton, styles.button, pressed && shared.pressed]}>
               <Text style={shared.controlText}>{t.cancel}</Text>
             </Pressable>
           </View>
@@ -117,7 +117,7 @@ export default function ClassroomsScreen() {
         <Pressable
           onPress={() => setMaking(true)}
           accessibilityRole="button"
-          style={({ pressed }) => [shared.controlButton, shared.playAllButton, { marginBottom: 8 }, pressed && shared.pressed]}>
+          style={({ pressed }) => [shared.controlButton, styles.button, shared.playAllButton, { marginBottom: 8 }, pressed && shared.pressed]}>
           <Text style={[shared.controlText, shared.playAllText]}>{t.make}</Text>
         </Pressable>
       )}
@@ -145,7 +145,7 @@ export default function ClassroomsScreen() {
             onPress={joinWithCode}
             disabled={opening}
             accessibilityRole="button"
-            style={({ pressed }) => [shared.controlButton, shared.playAllButton, { minWidth: 80 }, pressed && shared.pressed]}>
+            style={({ pressed }) => [shared.controlButton, styles.button, shared.playAllButton, { minWidth: 80 }, pressed && shared.pressed]}>
             {opening ? <ActivityIndicator color={colors.onGold} /> : <Text style={[shared.controlText, shared.playAllText]}>{t.joinCode}</Text>}
           </Pressable>
         </View>

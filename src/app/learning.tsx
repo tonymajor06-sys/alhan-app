@@ -119,7 +119,7 @@ export default function LearningScreen() {
           <Pressable
             onPress={sendProgress}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.controlButton, styles.playAllButton, pressed && styles.pressed]}>
+            style={({ pressed }) => [styles.controlButton, styles.playAllButton, { flexGrow: 0, flexBasis: 'auto', paddingVertical: 10 }, pressed && styles.pressed]}>
             <Text style={[styles.controlText, styles.playAllText]}>{p.teacherSend}</Text>
           </Pressable>
         </View>

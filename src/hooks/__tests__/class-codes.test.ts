@@ -7,7 +7,7 @@ jest.mock('../../data/search', () => ({ hymnSlug: (id: string) => id }));
 // The app's side of class codes, with the website's answers made up
 const sent: Record<string, unknown>[] = [];
 let online = true;
-global.fetch = jest.fn(async (url: string, init?: { body?: string }) => {
+globalThis.fetch = jest.fn(async (url: string, init?: { body?: string }) => {
   if (!online) throw new Error('offline');
   if (init?.body) {
     sent.push(JSON.parse(init.body));

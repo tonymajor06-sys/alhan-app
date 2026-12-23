@@ -86,8 +86,8 @@ async function classApi(request: Request, kv: KV, url: URL): Promise<Response> {
 // Pages made for one name and shown for every other (a playlist's or a classroom's page, opened or refreshed at its
 // own address): /playlist/<anything> is served playlist/[id].html, which reads its address once it opens
 const DYNAMIC_PAGES: [RegExp, string][] = [
-  [/^\/playlist\/[^/]+\/?$/, '/playlist/[id]'],
-  [/^\/classroom\/[^/]+\/?$/, '/classroom/[id]'],
+  [/^\/playlist\/[^/]+\/?$/, '/playlist/%5Bid%5D'],
+  [/^\/classroom\/[^/]+\/?$/, '/classroom/%5Bid%5D'],
 ];
 
 // Where the recordings are (the R2 bucket's domain, as in .env.example)

@@ -109,7 +109,7 @@ export default function ClassLinkScreen() {
               <Pressable
                 onPress={() => Linking.openURL(classAppUrl(classroom))}
                 accessibilityRole="link"
-                style={({ pressed }) => [shared.controlButton, pressed && shared.pressed]}>
+                style={({ pressed }) => [shared.controlButton, styles.button, pressed && shared.pressed]}>
                 <Text style={shared.controlText}>{t.openApp}</Text>
               </Pressable>
             </View>
@@ -119,7 +119,7 @@ export default function ClassLinkScreen() {
             <Pressable
               onPress={join}
               accessibilityRole="button"
-              style={({ pressed }) => [shared.controlButton, shared.playAllButton, pressed && shared.pressed]}>
+              style={({ pressed }) => [shared.controlButton, styles.button, shared.playAllButton, pressed && shared.pressed]}>
               <Text style={[shared.controlText, shared.playAllText]}>{joined ? t.newHymns(newCount) : t.join}</Text>
             </Pressable>
           ) : (
@@ -144,7 +144,7 @@ export default function ClassLinkScreen() {
               <Pressable
                 onPress={send}
                 accessibilityRole="button"
-                style={({ pressed }) => [shared.controlButton, shared.playAllButton, pressed && shared.pressed]}>
+                style={({ pressed }) => [shared.controlButton, styles.button, shared.playAllButton, pressed && shared.pressed]}>
                 <Text style={[shared.controlText, shared.playAllText]}>{t.send(classroom.teacher)}</Text>
               </Pressable>
             </View>

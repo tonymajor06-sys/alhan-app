@@ -129,7 +129,7 @@ export default function ClassroomScreen() {
       <Pressable
         onPress={share}
         accessibilityRole="button"
-        style={({ pressed }) => [shared.controlButton, shared.playAllButton, pressed && shared.pressed]}>
+        style={({ pressed }) => [shared.controlButton, styles.button, shared.playAllButton, pressed && shared.pressed]}>
         <Text style={[shared.controlText, shared.playAllText]}>{t.share}</Text>
       </Pressable>
       <Text style={[styles.hint, textAlign, { marginTop: 8 }]}>{t.shareHint}</Text>
@@ -157,7 +157,7 @@ export default function ClassroomScreen() {
             <Pressable
               onPress={shareCode}
               accessibilityRole="button"
-              style={({ pressed }) => [shared.controlButton, pressed && shared.pressed]}>
+              style={({ pressed }) => [shared.controlButton, styles.button, pressed && shared.pressed]}>
               <Text style={shared.controlText}>{t.shareCode}</Text>
             </Pressable>
           </>
@@ -166,7 +166,7 @@ export default function ClassroomScreen() {
             onPress={getCode}
             disabled={gettingCode}
             accessibilityRole="button"
-            style={({ pressed }) => [shared.controlButton, pressed && shared.pressed]}>
+            style={({ pressed }) => [shared.controlButton, styles.button, pressed && shared.pressed]}>
             {gettingCode ? <ActivityIndicator color={colors.gold} /> : <Text style={shared.controlText}>{t.getCode}</Text>}
           </Pressable>
         )}
