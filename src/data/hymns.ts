@@ -9,7 +9,7 @@ export * from './hymn-types';
 
 // Every hymn and deacon response. They are built from their sources in hymns-build.ts (every change to them is made
 // there). Building them took the app most of a second while it opened, more on a phone (2026-11-06), so the phone
-// app's release loads them as they were built when it was made: metro.config.js runs
+// app's release (and the website, since 2026-12-23) loads them as they were built when it was made: metro.config.js runs
 // scripts/hymns-snapshot.mjs, which saves them to hymns-snapshot.generated.js (not kept in git). While developing, or if
 // that file is missing, they are built as before.
 declare const __DEV__: boolean | undefined;
@@ -19,7 +19,6 @@ const load = (): HymnsData => {
     try {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const saved: SplitSnapshot | Record<string, never> = require('./hymns-snapshot.generated');
-      // (an empty module on the website, which builds them: see metro.config.js)
       if (Array.isArray(saved.texts))
         return fromSnapshot(saved as SplitSnapshot, { englishCoptic: copticToTasbeha, arabicCoptic: copticToArabic, arabicEnglish: englishToArabic });
     } catch {

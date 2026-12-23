@@ -5,7 +5,7 @@ const path = require('path');
 
 const config = getDefaultConfig(__dirname);
 
-// The phone app's release (an EAS build) loads the hymns as built when it is made, instead of building them while it
+// The phone app's release (an EAS build) and the website load the hymns as built when they are made, instead of building them while it
 // opens (see src/data/hymns.ts). They are saved fresh here for every release, and the
 // release then leaves out the code that builds them; if saving fails, the release builds them itself (slower to open,
 // but never out of date).
@@ -23,12 +23,11 @@ if (process.env.NODE_ENV === 'production') {
   if (saved) {
     const hymnsModule = path.join(__dirname, 'src', 'data', 'hymns.ts');
     const upstream = config.resolver.resolveRequest;
-    // Only the phone app: the website opens on computers, which build the hymns quickly, and its download would grow
-    // (the saved hymns are larger than what they are built from)
+    // The website too since 2026-12-23: building the hymns kept a phone's browser busy about 4 seconds as the site
+    // opened (1 second with them saved), and the saved hymns are now a smaller download than what they are built from
     config.resolver.resolveRequest = (context, moduleName, platform) => {
       if (context.originModulePath === hymnsModule) {
-        if (platform === 'web' && moduleName === './hymns-snapshot.generated') return { type: 'empty' };
-        if (platform !== 'web' && moduleName === './hymns-build') return { type: 'empty' };
+        if (moduleName === './hymns-build') return { type: 'empty' };
       }
       return upstream ? upstream(context, moduleName, platform) : context.resolveRequest(context, moduleName, platform);
     };
