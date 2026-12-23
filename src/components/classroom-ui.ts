@@ -42,7 +42,8 @@ const en = {
     joinedAdded: (n: number) => (n ? `You joined. ${n} ${n === 1 ? 'hymn was' : 'hymns were'} put on your Hymns to learn.` : 'You joined. Its hymns were already on your Hymns to learn.'),
     isJoined: '✓ You are in this classroom',
     newHymns: (n: number) => `+ Add the ${n} new ${n === 1 ? 'hymn' : 'hymns'}`,
-    send: (t: string) => (t ? `↗ Send my progress to ${t}` : '↗ Send my progress to my teacher'),
+    autoShared: (t: string) => `✓ Nothing to send: the app keeps track of your listening and ${t || 'your teacher'} sees it by itself.`,
+    noCodeNotShared: 'This classroom has no class code, so your listening stays on your phone. Ask your teacher for the code.',
     yourName: 'Your name',
     needYourName: 'Write your name first, so your teacher knows it is from you.',
     played: 'played',
@@ -104,7 +105,6 @@ const en = {
     codeMissing: 'No classroom has this code. Check it with your teacher.',
     loading: 'Opening the classroom…',
     noHymnsYet: 'No hymns have been assigned yet. Open this classroom again later.',
-    reportCopied: 'Your progress was copied. Paste it in a message to your teacher.',
 };
 const ar: typeof en = {
     title: 'الفصل',
@@ -143,7 +143,8 @@ const ar: typeof en = {
     joinedAdded: (n: number) => (n ? `انضممت. أُضيف ${toArabicDigits(n)} ${n >= 3 && n <= 10 ? 'ألحان' : 'لحن'} إلى «ألحان أتعلّمها».` : 'انضممت. ألحانه موجودة بالفعل في «ألحان أتعلّمها».'),
     isJoined: '✓ أنت في هذا الفصل',
     newHymns: (n: number) => `+ أضف ${toArabicDigits(n)} ${n >= 3 && n <= 10 ? 'ألحان جديدة' : 'لحن جديد'}`,
-    send: (t: string) => (t ? `↗ أرسل تقدّمي إلى ${t}` : '↗ أرسل تقدّمي لمعلّمي'),
+    autoShared: (t: string) => `✓ لا داعي للإرسال: التطبيق يسجّل استماعك ويراه ${t || 'معلّمك'} تلقائيًا.`,
+    noCodeNotShared: 'هذا الفصل بلا رمز، فيبقى استماعك على هاتفك. اطلب الرمز من معلّمك.',
     yourName: 'اسمك',
     needYourName: 'اكتب اسمك أولًا، ليعرف معلّمك أنه منك.',
     played: 'شُغّل',
@@ -205,7 +206,6 @@ const ar: typeof en = {
     codeMissing: 'لا يوجد فصل بهذا الرمز. تأكد منه مع معلّمك.',
     loading: 'جارٍ فتح الفصل…',
     noHymnsYet: 'لم تُضف ألحان بعد. افتح هذا الفصل مرة أخرى لاحقًا.',
-    reportCopied: 'تم نسخ تقدّمك. الصقه في رسالة إلى معلّمك.',
 };
 export const classroomWords: Record<AppLanguage, typeof en> = { en, ar };
 

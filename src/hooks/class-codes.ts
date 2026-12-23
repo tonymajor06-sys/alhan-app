@@ -1,6 +1,6 @@
 import { classHymns, parseListItems, WEB_BASE_URL } from '../constants/site';
 import { Classroom, getJoined, getTeachingClassroom, updateClassroom } from './use-classrooms';
-import { getLearnList } from './use-learning';
+import { getLearnList, subscribeLearning } from './use-learning';
 import { getListeningLog, subscribeListening } from './use-listening';
 import { getSettings } from './use-settings';
 import type { LanguageType } from '../data/hymns';
@@ -144,8 +144,8 @@ export async function removeStudent(room: Classroom, id: string): Promise<boolea
   return !!(await post(`${room.code}/students/remove`, { secret: room.secret, id }));
 }
 
-// Sends each joined classroom the student's listening: when the app opens, then after more listening, at most once
-// every few minutes (the last bit is sent a few minutes after it is heard)
+// Sends each joined classroom the student's listening by itself (nothing for the student to do): when the app opens,
+// then after more listening or a hymn marked learnt, at most once every few minutes (the last bit a few minutes later)
 const EVERY = 3 * 60 * 1000;
 let lastSent = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -167,5 +167,6 @@ export function scheduleListeningSend() {
 }
 export function startListeningSends(): () => void {
   scheduleListeningSend();
-  return subscribeListening(scheduleListeningSend);
+  const stops = [subscribeListening(scheduleListeningSend), subscribeLearning(scheduleListeningSend)];
+  return () => stops.forEach((stop) => stop());
 }

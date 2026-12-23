@@ -5,18 +5,17 @@ import { ActivityIndicator, Linking, Platform, Pressable, Text, TextInput, View 
 
 import { createAlhanStyles, goBackOrHome, hymnHref, ScreenShell, withCopticFont } from '@/components/alhan-ui';
 import { classroomWords, createClassroomStyles } from '@/components/classroom-ui';
-import { successFeedback, tapFeedback } from '@/components/haptics';
+import { successFeedback } from '@/components/haptics';
 import { SectionHeader } from '@/components/lists';
-import { progressReport } from '@/components/progress-report';
-import { notify, shareText } from '@/components/share-text';
+import { notify } from '@/components/share-text';
 import { classAppUrl, parseListItems } from '@/constants/site';
 import { titleLines } from '@/data/hymn-titles';
 import { locateHymn } from '@/data/search';
-import { cleanCode, fetchClassroom, FetchedClass, isCode, leaveOnServer, sendMyListening } from '@/hooks/class-codes';
+import { cleanCode, fetchClassroom, FetchedClass, isCode, leaveOnServer, scheduleListeningSend, sendMyListening } from '@/hooks/class-codes';
 import { useAlhanColors, useThemedStyles } from '@/hooks/use-alhan-colors';
 import { Classroom, getJoined, joinClassroom, leaveClassroom, useJoined } from '@/hooks/use-classrooms';
-import { useLearning, usePracticeDays } from '@/hooks/use-learning';
-import { getListeningLog, useListeningLog } from '@/hooks/use-listening';
+import { useLearning } from '@/hooks/use-learning';
+import { useListeningLog } from '@/hooks/use-listening';
 import { updateSettings, useSettings } from '@/hooks/use-settings';
 
 // A classroom's link (/class?c=...&n=...&t=...&h=...&k=..., see classPath): its name, teacher and hymns to learn, Join (the
@@ -35,7 +34,6 @@ export default function ClassLinkScreen() {
   const textAlign = rtl ? shared.alignRight : shared.alignLeft;
   const learnList = useLearning();
   const log = useListeningLog();
-  const days = usePracticeDays();
   const joinedAll = useJoined();
   const [message, setMessage] = useState<string | null>(null);
 
@@ -80,17 +78,6 @@ export default function ClassLinkScreen() {
     const room = getJoined().find((x) => x.id === classroom.id);
     if (room) sendMyListening(room);
   };
-  const send = () => {
-    if (!settings.studentName.trim()) return notify(t.needYourName);
-    tapFeedback();
-    const report = progressReport(settings.studentName, learnList, getListeningLog(), days, lang, new Date(), {
-      name: classroom.name,
-      teacher: classroom.teacher,
-      hymnIds: classroom.items.map((i) => i.hymnId),
-    });
-    shareText(report, t.reportCopied);
-  };
-
   return (
     <ScreenShell lang={lang} title={classroom.name} subtitle={classroom.teacher ? t.of(classroom.teacher) : null} onBack={goBackOrHome}>
       <Head>
@@ -153,7 +140,10 @@ export default function ClassLinkScreen() {
               <View style={[shared.searchField, rowDirection]}>
                 <TextInput
                   value={settings.studentName}
-                  onChangeText={(studentName) => updateSettings({ studentName })}
+                  onChangeText={(studentName) => {
+                    updateSettings({ studentName });
+                    scheduleListeningSend();
+                  }}
                   placeholder={t.yourName}
                   placeholderTextColor={colors.muted}
                   autoCorrect={false}
@@ -162,12 +152,7 @@ export default function ClassLinkScreen() {
                   style={[shared.searchInput, textAlign]}
                 />
               </View>
-              <Pressable
-                onPress={send}
-                accessibilityRole="button"
-                style={({ pressed }) => [shared.controlButton, styles.button, shared.playAllButton, pressed && shared.pressed]}>
-                <Text style={[shared.controlText, shared.playAllText]}>{t.send(classroom.teacher)}</Text>
-              </Pressable>
+              <Text style={[styles.hint, textAlign, { marginBottom: 0 }]}>{code ? t.autoShared(classroom.teacher) : t.noCodeNotShared}</Text>
             </View>
           ) : null}
 

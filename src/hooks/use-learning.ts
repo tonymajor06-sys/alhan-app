@@ -101,7 +101,7 @@ export function longestStreak(practised: number[]): number {
 }
 
 export function usePracticeDays(): number[] {
-  return useSyncExternalStore(subscribe, () => days, () => days);
+  return useSyncExternalStore(subscribeLearning, () => days, () => days);
 }
 
 // Today's review: Learning hymns not yet practised today, never-practised first, then the longest ago;
@@ -125,7 +125,7 @@ export const hymnsWithStatus = (entries: LearnList, status: LearnStatus) =>
     .sort(([, a], [, b]) => b.added - a.added)
     .map(([id]) => id);
 
-const subscribe = (listener: () => void) => {
+export const subscribeLearning = (listener: () => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
 };
@@ -134,5 +134,5 @@ const subscribe = (listener: () => void) => {
 export const getLearnList = (): LearnList => list;
 
 export function useLearning(): LearnList {
-  return useSyncExternalStore(subscribe, () => list, () => list);
+  return useSyncExternalStore(subscribeLearning, () => list, () => list);
 }

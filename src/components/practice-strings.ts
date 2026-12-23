@@ -66,11 +66,6 @@ export const practiceStrings = {
     streakBest: (n: number) => `Best: ${n} ${n === 1 ? 'day' : 'days'}`,
     streakHint: 'A day counts when you play a hymn in Learn, review one of your hymns, or record yourself.',
     // Progress for a teacher
-    teacherTitle: 'For your teacher',
-    teacherHint: 'Send your teacher how many times you played each of your hymns, for how long and when. It is sent only when you tap the button, to whoever you choose.',
-    teacherName: 'Your name',
-    teacherSend: '↗ Send my progress to my teacher',
-    teacherNeedName: 'Write your name first, so your teacher knows it is from you.',
     badges: 'Badges',
     badgeProgress: (have: number, need: number) => `${have} of ${need}`,
     servicesLearnt: 'Whole services learnt',
@@ -136,11 +131,6 @@ export const practiceStrings = {
     streakBest: (n: number) => `الأفضل: ${toArabicDigits(n)} ${n === 1 ? 'يوم' : 'أيام'}`,
     streakHint: 'يُحسب اليوم عندما تشغّل لحنًا في تعلّم، أو تراجع أحد ألحانك، أو تسجّل صوتك.',
     // Progress for a teacher
-    teacherTitle: 'لمعلّمك',
-    teacherHint: 'أرسل لمعلّمك كم مرة شغّلت كل لحن من ألحانك، ولكم من الوقت، ومتى. لا يُرسل إلا عندما تضغط الزر، لمن تختار.',
-    teacherName: 'اسمك',
-    teacherSend: '↗ أرسل تقدّمي لمعلّمي',
-    teacherNeedName: 'اكتب اسمك أولًا، ليعرف معلّمك أنه منك.',
     badges: 'الأوسمة',
     badgeProgress: (have: number, need: number) => `${toArabicDigits(have)} من ${toArabicDigits(need)}`,
     servicesLearnt: 'خدمات تعلّمتها كاملة',
