@@ -21,7 +21,7 @@ export default function WebTabsLayout() {
     { name: '(home)', href: '/', label: t.home, icon: 'home' },
     { name: 'hymns', href: '/hymns', label: t.hymns, icon: 'menu_book' },
     { name: 'calendar', href: '/calendar', label: t.calendar, icon: 'calendar_month' },
-    { name: 'playlist', href: '/playlist', label: t.playlist, icon: 'queue_music' },
+    { name: 'playlist', href: '/playlist', label: t.playlist, icon: 'school' },
     { name: 'settings', href: '/settings', label: t.settings, icon: 'settings' },
   ];
 

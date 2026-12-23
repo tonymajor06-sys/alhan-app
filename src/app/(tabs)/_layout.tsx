@@ -8,7 +8,7 @@ import { useAlhanColors } from '@/hooks/use-alhan-colors';
 import { currentTrack, useAudioQueueSelect } from '@/hooks/use-audio-queue';
 import { useSettings } from '@/hooks/use-settings';
 
-// The phone's own tab bar: Home, Hymns, Calendar, Playlist and Settings.
+// The phone's own tab bar: Home, Hymns, Calendar, Learn (Classroom, Hymns to learn, playlists) and Settings.
 // Hymn pages, lessons and the like open over it (see the root layout).
 export default function TabsLayout() {
   const { language } = useSettings();
@@ -46,7 +46,7 @@ export default function TabsLayout() {
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="playlist" contentStyle={content}>
         <NativeTabs.Trigger.Label>{t.playlist}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="music.note.list" md="queue_music" />
+        <NativeTabs.Trigger.Icon sf={{ default: 'graduationcap', selected: 'graduationcap.fill' }} md="school" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings" contentStyle={content}>
         <NativeTabs.Trigger.Label>{t.settings}</NativeTabs.Trigger.Label>

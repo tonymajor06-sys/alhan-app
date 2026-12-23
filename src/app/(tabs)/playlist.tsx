@@ -9,11 +9,16 @@ import { useAlhanColors, useThemedStyles } from '@/hooks/use-alhan-colors';
 import { useFavorites } from '@/hooks/use-favorites';
 import { hymnsWithStatus, useLearning } from '@/hooks/use-learning';
 import { practiceStrings } from '@/components/practice-strings';
+import { classroomWords } from '@/components/classroom-ui';
+import { tabLabels } from '@/components/tab-labels';
+import { classPath } from '@/constants/site';
+import { useJoined, useTeaching } from '@/hooks/use-classrooms';
 import { currentTrack, playQueue, useAudioQueue } from '@/hooks/use-audio-queue';
 import { createPlaylist, DEFAULT_PLAYLIST_NAME, Playlist, usePlaylists } from '@/hooks/use-playlist';
 import { useSettings } from '@/hooks/use-settings';
 
-// The Playlists tab: every playlist, each one opens to its hymns; Play and Shuffle start one right away
+// The Learn tab: Classroom (the classrooms taught and joined), Favorites, Hymns to learn, then every playlist, each one
+// opening to its hymns; Play and Shuffle start one right away
 export default function PlaylistsScreen() {
   const settings = useSettings();
   const lang = settings.language;
@@ -30,6 +35,9 @@ export default function PlaylistsScreen() {
   const queue = useAudioQueue();
   const nowPlaying = currentTrack(queue);
   const [name, setName] = useState('');
+  const c = classroomWords[lang];
+  const teaching = useTeaching();
+  const joined = useJoined();
 
   const play = (list: Playlist, shuffle: boolean) => {
     pressFeedback();
@@ -43,7 +51,36 @@ export default function PlaylistsScreen() {
   };
 
   return (
-    <ScreenShell lang={lang} title={t.playlistTitle} subtitle={t.playlistsDesc(lists.length)}>
+    <ScreenShell lang={lang} title={tabLabels[lang].playlist} subtitle={t.playlistsDesc(lists.length)}>
+      {/* Classroom: make one and assign hymns, or the ones joined from a teacher's link */}
+      <Pressable
+        onPress={() => router.push('/classroom')}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.rowCard, styles.playlistRow, rowDirection, pressed && styles.rowCardPressed]}>
+        <View style={styles.rowTextWrap}>
+          <Text style={[styles.rowTitle, textAlign]}>🎓 {c.title}</Text>
+          <Text style={[styles.playlistMeta, textAlign]}>
+            {[teaching.length ? `${c.teaching}: ${teaching.length}` : '', joined.length ? `${c.joined}: ${joined.length}` : '']
+              .filter(Boolean)
+              .join(' · ') || c.subtitle}
+          </Text>
+        </View>
+        <Text style={styles.listChevron}>{isRTL ? '‹' : '›'}</Text>
+      </Pressable>
+      {joined.map((room) => (
+        <Pressable
+          key={room.id}
+          onPress={() => router.push(`/${classPath(room)}` as never)}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.rowCard, styles.playlistRow, rowDirection, pressed && styles.rowCardPressed]}>
+          <View style={styles.rowTextWrap}>
+            <Text style={[styles.rowTitle, textAlign]}>{room.name}</Text>
+            <Text style={[styles.playlistMeta, textAlign]}>{`${c.of(room.teacher)} · ${c.hymns(room.items.length)}`}</Text>
+          </View>
+          <Text style={styles.listChevron}>{isRTL ? '‹' : '›'}</Text>
+        </Pressable>
+      ))}
+
       {/* The hymns marked with ♥ on their pages */}
       <Pressable
         onPress={() => router.push('/favorites')}
