@@ -9140,6 +9140,24 @@ for (const group of deaconCategories)
   }
 }
 
+// ---- Aikoti's Arabic recording (Arsani's "Joyful Talabtoka") is sung in the joyful tune, so it plays only in the
+// festive seasons (the owner, 2026-12-22): Annual, the fasts, Kiahk and Jonah have Aikoti in Coptic only ----
+{
+  const JOYFUL_AIKOTI = 'arsani-182-joyful-talabtoka.m4a';
+  const FESTIVE = new Set(['nayrouz', 'cross', 'nativity', 'theophany', 'palm-sunday', 'pentecost', 'ascension', 'minor-feasts', 'rites', 'deacon-special-orders', 'deacon-festival']);
+  for (const group of [...seasons, ...deaconCategories]) {
+    if (FESTIVE.has(group.id)) continue;
+    for (const hymn of group.services.flatMap((s) => flattenHymns(s.hymns)))
+      for (const version of hymn.versions) {
+        const others = version.otherAudio?.filter((f) => f !== JOYFUL_AIKOTI);
+        if (version.audio === JOYFUL_AIKOTI) {
+          version.audio = others?.[0];
+          version.otherAudio = others?.length ? others.slice(1) : undefined;
+        } else if (others && others.length !== version.otherAudio!.length) version.otherAudio = others.length ? others : undefined;
+      }
+  }
+}
+
 // ---- Alleluia (هللويا) in Arabic in English letters is spelled as in the English, "Alleluia" (the owner, 2026-11-30;
 // it was halleluia, hallelouia, halleluya and Allelouia from one source to another): "bil-alleluia", "El-alleluia" ----
 {
