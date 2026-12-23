@@ -10,6 +10,7 @@ import { createAudioEngine } from './audio-engine';
 import type { AudioEngine, EngineStatus, EngineTrack } from './audio-engine-types';
 import { writeSetting } from './settings-storage';
 import { getSettings } from './use-settings';
+import { noteListening } from './use-listening';
 
 export interface QueueTrack {
   hymnId: string;
@@ -156,6 +157,9 @@ const showTrack = (index: number, playing: boolean) => {
 
 const onStatus = (s: EngineStatus) => {
   if (state.night) getEngine().setVolume(volumeAt(s.currentTime, s.duration));
+  // What is heard goes in the listening log (in the background too), for the progress sent to a teacher
+  const playingTrack = state.tracks[state.index];
+  if (playingTrack) noteListening(playingTrack.uid ?? `${state.index}:${trackKey(playingTrack)}`, playingTrack.hymnId, s.playing, s.currentTime, s.duration);
   // In the background only play/pause is passed on (the screens catch up on the position when the app opens)
   if (inBackground && s.playing === state.status.playing) {
     state = { ...state, status: s };

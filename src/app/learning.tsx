@@ -1,16 +1,18 @@
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Share, Text, TextInput, View } from 'react-native';
 
 import { createAlhanStyles, goBackOrHome, hymnHref, ScreenShell, withCopticFont } from '@/components/alhan-ui';
 import { tapFeedback } from '@/components/haptics';
 import { learnBadges, serviceProgress } from '@/components/learn-badges';
 import { practiceStrings } from '@/components/practice-strings';
+import { progressReport } from '@/components/progress-report';
 import { titleLines } from '@/data/hymn-titles';
 import { useAlhanColors, useThemedStyles } from '@/hooks/use-alhan-colors';
 import { currentStreak, hymnsWithStatus, LearnStatus, longestStreak, setLearnStatus, todaysReview, useLearning, usePracticeDays } from '@/hooks/use-learning';
+import { getListeningLog } from '@/hooks/use-listening';
 import { findHymn } from '@/hooks/use-playlist';
-import { useSettings } from '@/hooks/use-settings';
+import { updateSettings, useSettings } from '@/hooks/use-settings';
 
 // My hymns to learn: today's review (a few Learning hymns, the ones practised longest ago), then every hymn being
 // learnt and every one learnt. A hymn opens with Learn on; playing it there ticks it off today's review.
@@ -41,6 +43,13 @@ export default function LearningScreen() {
       <View style={styles.sectionLine} />
     </View>
   );
+
+  // The progress for a teacher, sent as a message to whoever the student chooses
+  const sendProgress = () => {
+    if (!settings.studentName.trim()) return Alert.alert(p.teacherNeedName);
+    tapFeedback();
+    Share.share({ message: progressReport(settings.studentName, entries, getListeningLog(), days, lang) }).catch(() => {});
+  };
 
   const open = (id: string) => router.push({ ...hymnHref(id), params: { ...hymnHref(id).params, learn: '1' } });
 
@@ -87,6 +96,32 @@ export default function LearningScreen() {
         <Text style={[styles.rowTitle, textAlign]}>{streak ? p.streak(streak) : p.streakNone}</Text>
         <Text style={[styles.playlistMeta, textAlign]}>{best > 1 ? `${p.streakBest(best)} · ${p.streakHint}` : p.streakHint}</Text>
       </View>
+
+      {/* For a teacher: the student's name, and their progress sent as a message */}
+      {learning.length || known.length ? (
+        <View style={[styles.rowCard, { marginTop: 12, gap: 8 }]}>
+          <Text style={[styles.rowTitle, textAlign]}>{p.teacherTitle}</Text>
+          <Text style={[styles.playlistMeta, textAlign]}>{p.teacherHint}</Text>
+          <View style={[styles.searchField, rowDirection]}>
+            <TextInput
+              value={settings.studentName}
+              onChangeText={(studentName) => updateSettings({ studentName })}
+              placeholder={p.teacherName}
+              placeholderTextColor={colors.muted}
+              autoCorrect={false}
+              textContentType="name"
+              accessibilityLabel={p.teacherName}
+              style={[styles.searchInput, textAlign]}
+            />
+          </View>
+          <Pressable
+            onPress={sendProgress}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.controlButton, styles.playAllButton, pressed && styles.pressed]}>
+            <Text style={[styles.controlText, styles.playAllText]}>{p.teacherSend}</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {review.length ? (
         <>
