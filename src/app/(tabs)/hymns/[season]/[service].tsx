@@ -4,7 +4,7 @@ import { goBackOrHome, ScreenShell, strings } from '@/components/alhan-ui';
 import { SaintTab } from '@/components/saint-tab';
 import { ServiceScreen } from '@/components/service-screen';
 import { seasons } from '@/data/hymns';
-import { stSaintTabs } from '@/data/st-saints';
+import { stSaintTabs } from '@/data/saint-lists';
 import { useSettings } from '@/hooks/use-settings';
 
 export async function generateStaticParams(): Promise<Record<string, string>[]> {

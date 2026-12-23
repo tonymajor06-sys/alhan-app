@@ -171,17 +171,29 @@ out = ["import type { Hymn } from './hymns';", '',
 for s in SAINTS:
     if s[0] in used:
         out.append(f"  {js(s[0])}: {{ name: {{ en: {js(s[1])}, ar: {js(s[2])} }}, days: {js([list(d) for d in s[3]])} }},")
-out += ['};', '', 'export interface StSaintTab {', '  id: string;', '  title: string;', '  titleAr: string;',
-        '  // In Spirit & Truth\'s order; a hymn without a saint is sung for every saint', '  hymns: Hymn[];', '  saintOf: Record<string, string>;', '  titlesAr: Record<string, string>;', '}', '',
-        'export const stSaintTabs: StSaintTab[] = [']
+# The lists without their words (the app's screens read their hymns from the built Hymns of the Saints, see
+# src/data/saint-lists.ts); the words go in st-saint-hymns.ts, read only when the hymns are built, so the phone app's
+# release (which loads them already built) leaves them out
+out += ['};', '', 'export interface StSaintTabInfo {', '  id: string;', '  title: string;', '  titleAr: string;',
+        '  saintOf: Record<string, string>;', '  titlesAr: Record<string, string>;', '}', '',
+        'export const stSaintTabInfo: StSaintTabInfo[] = [']
 for tid, title, ar, items in TABS:
-    out.append(f"  {{ id: {js(tid)}, title: {js(title)}, titleAr: {js(ar)}, hymns: [")
-    for _, h, _ in items:
-        out.append(f"    {{ id: {js(h['id'])}, title: {js(h['title'])}, versions: [")
-        for v in h['versions']:
-            out.append(f"      {{ language: '{v['language']}', text: {js(v['text'])} }},")
-        out.append('    ] },')
-    out.append('  ], saintOf: ' + js({h['id']: s[0] for s, h, _ in items if s}) + ',')
-    out.append('  titlesAr: ' + js({h['id']: a for _, h, a in items if a}) + ' },')
+    out.append(f"  {{ id: {js(tid)}, title: {js(title)}, titleAr: {js(ar)},")
+    out.append('    saintOf: ' + js({h['id']: s[0] for s, h, _ in items if s}) + ',')
+    out.append('    titlesAr: ' + js({h['id']: a for _, h, a in items if a}) + ' },')
 out += ['];', '']
+hymns_out = ["import type { Hymn } from './hymns';", '',
+             '// The words of the saints\' hymns in st-saints.ts, list by list in Spirit & Truth\'s order (a hymn without a saint is',
+             '// sung for every saint). Written by scripts/st-saints/build.py; read only by hymns-build.ts.',
+             'export const stSaintHymns: Record<string, Hymn[]> = {']
+for tid, title, ar, items in TABS:
+    hymns_out.append(f"  {js(tid)}: [")
+    for _, h, _ in items:
+        hymns_out.append(f"    {{ id: {js(h['id'])}, title: {js(h['title'])}, versions: [")
+        for v in h['versions']:
+            hymns_out.append(f"      {{ language: '{v['language']}', text: {js(v['text'])} }},")
+        hymns_out.append('    ] },')
+    hymns_out.append('  ],')
+hymns_out += ['};', '']
+open('src/data/st-saint-hymns.ts', 'w', encoding='utf8').write('\n'.join(hymns_out))
 open('src/data/st-saints.ts', 'w', encoding='utf8').write('\n'.join(out))

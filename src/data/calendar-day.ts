@@ -2,7 +2,8 @@ import type { AppLanguage } from '@/hooks/use-settings';
 
 import type { Hymn } from './hymns';
 import { Saint, saints } from './saints';
-import { stSaints, stSaintTabs } from './st-saints';
+import { stSaintTabs } from './saint-lists';
+import { stSaints } from './st-saints';
 
 // What the Coptic calendar shows for a day: the saints remembered on it (those with a story in the app), and the
 // hymns sung for its saints from Hymns > Other (Veneration, Other Doxologies, Intercessions, Praxis and Gospel

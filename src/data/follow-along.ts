@@ -4,7 +4,6 @@ import { dateToJdn, getSeasonInfo, jdnToCoptic, jdnToGregorian, paschaJdn } from
 import { flattenHymns, Hymn, Season, seasons, Service } from './hymns';
 import { hymnAcrossSeasons } from './search';
 import { kiahkWeekdayOrder } from './kiahk-weekday-order';
-import { stFullSeasons } from './st-full-seasons';
 
 // Midnight Praises and Vesper Praises read straight through in the order they are prayed tonight:
 // Midnight's general hymns, then tonight's Psali and Theotokia after the Fourth Canticle, then the conclusion.
@@ -69,8 +68,6 @@ const hymnById = (id: string): Hymn | undefined => {
     for (const season of seasons)
       for (const service of season.services)
         for (const hymn of flattenHymns(service.hymns)) if (!anywhere.has(hymn.id.split('@')[0])) anywhere.set(hymn.id.split('@')[0], hymn);
-    for (const full of stFullSeasons)
-      for (const item of full.items) if ('hymn' in item && !anywhere.has(item.hymn.id)) anywhere.set(item.hymn.id, item.hymn);
   }
   return anywhere.get(id);
 };
@@ -310,7 +307,11 @@ export function followAlong(kind: PraiseKind, jdn: number): FollowAlong {
   const kiahkOrder = season.id === 'kiahk' && own ? kiahkWeekdayOrder[weekday] : undefined;
   if (kiahkOrder) {
     const inKiahk = new Map(season.services.flatMap((s) => flattenHymns(s.hymns)).map((h) => [h.id.split('@')[0], h] as const));
-    const list = kiahkOrder.map((id) => inKiahk.get(id) ?? hymnById(id)).filter((h): h is Hymn => !!h && hasContent(h));
+    // (the Introduction to the Creed is kept as a mark of where the end begins, even with no words to show)
+    const creed = /-introduction-to-the-creed$/;
+    const list = kiahkOrder
+      .map((id) => inKiahk.get(id) ?? hymnById(id) ?? (creed.test(id) ? ({ id, title: '', versions: [] } as Hymn) : undefined))
+      .filter((h): h is Hymn => !!h && (hasContent(h) || creed.test(h.id.split('@')[0])));
     const fourth = list.findIndex((h) => h.title === 'Exposition on the Fourth Canticle');
     const end = list.findIndex((h) => /-introduction-to-the-creed$/.test(h.id.split('@')[0]));
     const cut = end > fourth ? end : list.length;

@@ -22,7 +22,8 @@ import { stFills } from './st-fills';
 import { stFullSeasons } from './st-full-seasons';
 import { stThreeFeasts } from './st-three-feasts';
 import { stGeorgeDoxology2 } from './st-george-doxology';
-import { stSaintTabs } from './st-saints';
+import { stSaintHymns } from './st-saint-hymns';
+import { stSaintTabInfo } from './st-saints';
 import { stAdditions } from './st-hymns';
 import { deaconOrder, hymnOrder, liturgies, liturgyFromMatins, stLiturgyDeacon } from './st-liturgies';
 import { stMore } from './st-more';
@@ -8403,6 +8404,8 @@ const annualByOpening = new Map(
       return coptic ? [[openingOf(coptic), hymn] as const] : [];
     })
 );
+// Hymns of the Saints' lists with their words (the screens read them back from the built season, see saint-lists.ts)
+const stSaintTabs = stSaintTabInfo.map((tab) => ({ ...tab, hymns: stSaintHymns[tab.id] ?? [] }));
 for (const tab of stSaintTabs) {
   for (const hymn of tab.hymns) {
     const coptic = hymn.versions.find((v) => v.language === 'coptic')?.text;

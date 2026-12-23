@@ -1,9 +1,9 @@
 import type { AppLanguage } from '@/hooks/use-settings';
 
-import { stSaintTabs } from './st-saints';
+import { stSaintTabInfo } from './st-saints';
 import { stThreeFeastsArabicTitles } from './st-three-feasts';
 import { stBrightSaturdayArabicTitles } from './st-bright-saturday';
-import { stRitesArabicTitles } from './st-rites';
+import { stRitesArabicTitles } from './st-rites-titles';
 import { vpArabicTitles } from './st-vesper-praises-titles';
 
 // Arabic display names, keyed by the id used in hymns.ts
@@ -300,8 +300,8 @@ const arabicTitles: Record<string, string> = {
   'rites-consecration': 'التكريسات',
   'rites-filling-cup': 'ملء الكأس',
   'rites-funeral': 'صلاة الجناز',
-  ...Object.fromEntries(stSaintTabs.map((tab) => [tab.id, tab.titleAr])),
-  ...Object.assign({}, ...stSaintTabs.map((tab) => tab.titlesAr)),
+  ...Object.fromEntries(stSaintTabInfo.map((tab) => [tab.id, tab.titleAr])),
+  ...Object.assign({}, ...stSaintTabInfo.map((tab) => tab.titlesAr)),
 
   // Groups and hymns added on 2026-10-13
   ...Object.fromEntries(

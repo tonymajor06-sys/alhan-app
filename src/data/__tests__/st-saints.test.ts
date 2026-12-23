@@ -3,7 +3,8 @@ import { copticToJdn, gregorianToJdn } from '../coptic-calendar';
 import { flattenHymns, seasons } from '../hymns';
 import { nextFeast } from '../saints';
 import { searchHymns } from '../search';
-import { stSaints, stSaintTabs } from '../st-saints';
+import { stSaintTabs } from '../saint-lists';
+import { stSaints } from '../st-saints';
 
 describe('saint tabs', () => {
   it('sit in one Other tab after the Minor Feasts of the Lord and Rites of Grace, Veneration first and the Verses of the Cymbals last', () => {
@@ -30,6 +31,12 @@ describe('saint tabs', () => {
         expect(letters ?? '').not.toMatch(/j/i);
       }
     }
+  });
+
+  it('show the hymns as built, recordings and all (the screens read them from the Hymns of the Saints season)', () => {
+    const season = seasons.find((s) => s.id === 'other')!;
+    for (const tab of stSaintTabs) expect(tab.hymns).toBe(season.services.find((s) => s.id === tab.id)!.hymns);
+    expect(stSaintTabs.flatMap((t) => t.hymns).some((h) => h.versions.some((v) => v.audio))).toBe(true);
   });
 
   it('can be searched on their own', () => {
