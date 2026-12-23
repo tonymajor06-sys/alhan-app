@@ -134,10 +134,11 @@ export const arsaniAudio: { file: string; hymns: string[]; language: LanguageTyp
   { file: "arsani-189-marahmak-ya-elahi-kiahk-2025.m4a", hymns: ["kiahk-midnight-hymn-75"], language: "arabic" },
   // Palm Sunday Psalm 150
   { file: "arsani-060-palm-sunday-psalm-150.m4a", hymns: ["annual-distribution-psalm-150@palmsunday-distribution"], language: "coptic" },
-  // Palm Sunday Doxology - Primary: score 55.82
-  { file: "arsani-061-palm-sunday-doxology.m4a", hymns: ["palmsunday-vespers-doxology", "palmsunday-matins-doxology"], language: "coptic" },
-  // Palm Sunday Doxology - Secondary: score 52.75
-  { file: "arsani-095-doxology-for-palm-sunday.m4a", hymns: ["palmsunday-vespers-doxology", "palmsunday-matins-doxology"], language: "coptic" },
+  // Palm Sunday Doxology (arsani-095-doxology-for-palm-sunday, cut in three at the owner's request, 2026-12-22: 0:00-1:06
+  // the Introduction to the Doxologies, 1:06-6:36 the Doxology, 6:36-8:33 the Conclusion of the Doxologies; the playlist's
+  // other Palm Sunday Doxology, arsani-061, taken off as the same; the introduction and conclusion are given out in
+  // hymns-build.ts, with the season's recordings)
+  { file: "arsani-095-palmsunday-doxology.m4a", hymns: ["palmsunday-vespers-doxology", "palmsunday-matins-doxology"], language: "coptic" },
   // Adam Psali Resurrection - Arsani Sidarous
   { file: "arsani-062-adam-psali-resurrection.m4a", hymns: ["pentecost-midnight-psali-adam-for-the-holy-fifty-days"], language: "coptic" },
   // Great Lent Arihou O Chasf

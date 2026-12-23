@@ -7996,6 +7996,14 @@ for (const season of seasons) {
         if (/^annual-(vespers|matins)-intro-doxologies$/.test(base)) editRecordings(hymn, COPTIC_AUDIO, (f) => [...f, 'cross-doxology-intro-arsani.m4a']);
         if (/^annual-(vespers|matins)-doxology-conclusion$/.test(base)) editRecordings(hymn, COPTIC_AUDIO, (f) => [...f, 'cross-doxology-conclusion-arsani.m4a']);
       }
+      // Palm Sunday's Doxology (Ⲁⲣⲓⲥⲁⲗⲡⲓⲍⲓⲛ, the owner, 2026-12-22): the first recording's first 1:04 and Arsani's first
+      // 1:06 are the Introduction to the Doxologies, and Arsani's from 6:36 the Conclusion of the Doxologies, each cut
+      // into a recording of its own (see arsani-audio.ts)
+      if (season.id === 'palm-sunday') {
+        if (/^annual-(vespers|matins)-intro-doxologies$/.test(base))
+          editRecordings(hymn, COPTIC_AUDIO, (f) => ['palmsunday-doxology-intro-alhan.m4a', 'arsani-095-palmsunday-doxology-intro.m4a', ...f]);
+        if (/^annual-(vespers|matins)-doxology-conclusion$/.test(base)) editRecordings(hymn, COPTIC_AUDIO, (f) => ['arsani-095-palmsunday-doxology-conclusion.m4a', ...f]);
+      }
       // Nativity's First Doxology (Ⲧⲟⲧⲉ ⲣⲱⲛ): the first recording from 2:11, the second from 1:59 to 4:36; that second
       // recording then has the Arabic Nativity Matins Melody (4:36 to 8:51) and the Conclusion of the Doxologies
       if (service.id === 'nativity-matins') {
@@ -9185,4 +9193,23 @@ for (const group of deaconCategories)
         else if (version.audio !== file && !version.otherAudio?.includes(file)) version.otherAudio = [...(version.otherAudio ?? []), file];
       }
     }
+}
+
+// ---- Palm Sunday's Verses of the Cymbals (Vespers and Matins) are the regular verses (Annual's), with Palm Sunday's
+// two (Ⲱⲥⲁⲛⲛⲁ, Ⲫⲏⲉⲧϩⲉⲙⲥⲓ) after the verses for St Mary (the owner, 2026-12-22), in every language ----
+{
+  const everyHymn = seasons.flatMap((g) => g.services.flatMap((s) => flattenHymns(s.hymns)));
+  const annual = everyHymn.find((h) => h.id === 'annual-vespers-verse-of-cymbals');
+  // St Mary's verses are the ones that hail Mary (Ⲭⲉⲣⲉ ⲛⲉ Ⲙⲁⲣⲓⲁ...); Palm Sunday's go after the last of them
+  const AFTER_ST_MARY = 5;
+  const splitVerses = (text: string) => text.split(/\n\s*\n/).filter((p) => p.trim());
+  for (const hymn of everyHymn) {
+    if (!annual || !/^palmsunday-(vespers|matins)-verses-of-the-cymbals$/.test(hymn.id)) continue;
+    for (const version of hymn.versions) {
+      const regular = annual.versions.find((v) => v.language === version.language)?.text;
+      if (!regular || !version.text) continue;
+      const verses = splitVerses(regular);
+      version.text = [...verses.slice(0, AFTER_ST_MARY), ...splitVerses(version.text), ...verses.slice(AFTER_ST_MARY)].join('\n\n');
+    }
+  }
 }
