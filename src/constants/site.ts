@@ -29,6 +29,16 @@ const languageCodes: Record<LanguageType, string> = {
 export const listWebUrl = (name: string, items: { hymnId: string; language: LanguageType }[]): string =>
   `${WEB_BASE_URL}/list?n=${encodeURIComponent(name)}&h=${items.map((i) => `${hymnSlug(i.hymnId)}.${languageCodes[i.language]}`).join(',')}`;
 
+// A classroom's link (Settings > Classroom): its name, the teacher, an id so a link shared again updates the same
+// classroom, and its hymns as in a shared list, e.g. /class?c=lq3x9a2b&n=Deacons&t=Mina&h=annual-....c
+// (copticpsalmody://class?... opens the same page in the app)
+export const classPath = (c: { id: string; name: string; teacher: string; items: { hymnId: string; language: LanguageType }[] }) =>
+  `class?c=${encodeURIComponent(c.id)}&n=${encodeURIComponent(c.name)}&t=${encodeURIComponent(c.teacher)}&h=${c.items
+    .map((i) => `${hymnSlug(i.hymnId)}.${languageCodes[i.language]}`)
+    .join(',')}`;
+export const classWebUrl = (c: Parameters<typeof classPath>[0]) => `${WEB_BASE_URL}/${classPath(c)}`;
+export const classAppUrl = (c: Parameters<typeof classPath>[0]) => `copticpsalmody://${classPath(c)}`;
+
 // The hymns of a shared list's "h", as page names and languages (anything unreadable is left out)
 export const parseListItems = (h: string | undefined): { slug: string; language: LanguageType }[] =>
   (h ?? '')

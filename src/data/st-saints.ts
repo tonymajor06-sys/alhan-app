@@ -1,5 +1,3 @@
-import type { Hymn } from './hymns';
-
 // The saints as Spirit & Truth (Christian Education, Diocese of Los Angeles; used with permission) has them with every
 // box of its Saint Selection ticked: its Veneration and Doxologies pages, and the saints' verses of the Intercessions,
 // the Praxis Response, the Gospel Response and the Verses of the Cymbals. Written by scripts/st-saints/build.py.

@@ -130,6 +130,9 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
+// The list outside a screen (joining a classroom)
+export const getLearnList = (): LearnList => list;
+
 export function useLearning(): LearnList {
   return useSyncExternalStore(subscribe, () => list, () => list);
 }

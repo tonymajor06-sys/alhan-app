@@ -161,8 +161,7 @@ for tab in TABS:
     used |= {s[0] for s, _, _ in tab[3] if s}
 
 js = lambda v: json.dumps(v, ensure_ascii=False)
-out = ["import type { Hymn } from './hymns';", '',
-       '// The saints as Spirit & Truth (Christian Education, Diocese of Los Angeles; used with permission) has them with every',
+out = ['// The saints as Spirit & Truth (Christian Education, Diocese of Los Angeles; used with permission) has them with every',
        '// box of its Saint Selection ticked: its Veneration and Doxologies pages, and the saints\' verses of the Intercessions,',
        '// the Praxis Response, the Gospel Response and the Verses of the Cymbals. Written by scripts/st-saints/build.py.',
        '// A saint\'s days are [Coptic month, day], for the Upcoming order; the app\'s saints where it has them, else the Synaxarium.',

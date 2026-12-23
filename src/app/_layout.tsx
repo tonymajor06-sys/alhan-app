@@ -81,6 +81,9 @@ export default function RootLayout() {
           <Stack.Screen name="downloads" />
           <Stack.Screen name="my-saints" />
           <Stack.Screen name="prayer-hours" />
+          <Stack.Screen name="classroom/index" />
+          <Stack.Screen name="classroom/[id]" />
+          <Stack.Screen name="class" />
           <Stack.Screen name="support" />
           {/* Back only from the screen's left edge (not a swipe anywhere, iOS 26's default), so sliding along the
               recording's seek bar moves through the hymn instead of leaving it */}

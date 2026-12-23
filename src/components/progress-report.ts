@@ -19,6 +19,8 @@ const words = {
     learning: 'Learning',
     known: 'Learnt',
     others: 'Also listened to this week',
+    assigned: 'Assigned',
+    classroom: (name: string, teacher: string) => `Classroom: ${name}${teacher ? ` (${teacher})` : ''}`,
     notYet: 'not played yet',
     times: (n: number) => (n === 1 ? 'played once' : `played ${n} times`),
     minutes: (s: number) => (s < 60 ? 'under a minute' : `${Math.round(s / 60)} min`),
@@ -37,6 +39,8 @@ const words = {
     learning: 'أتعلّمها',
     known: 'تعلّمتها',
     others: 'استمعت أيضًا هذا الأسبوع',
+    assigned: 'المطلوب',
+    classroom: (name: string, teacher: string) => `الفصل: ${name}${teacher ? ` (${teacher})` : ''}`,
     notYet: 'لم يُشغَّل بعد',
     times: (n: number) => (n === 1 ? 'شُغّل مرة' : `شُغّل ${toArabicDigits(n)} مرات`),
     minutes: (s: number) => (s < 60 ? 'أقل من دقيقة' : `${toArabicDigits(Math.round(s / 60))} دقيقة`),
@@ -82,7 +86,9 @@ export function progressReport(
   log: ListeningLog,
   practiceDays: number[],
   lang: AppLanguage,
-  now = new Date()
+  now = new Date(),
+  // Sent from a classroom: only its hymns, under its name
+  classroom?: { name: string; teacher: string; hymnIds: string[] }
 ): string {
   const w = words[lang];
   const sep = lang === 'ar' ? '، ' : ', ';
@@ -112,10 +118,13 @@ export function progressReport(
 
   const streak = currentStreak(practiceDays);
   const best = longestStreak(practiceDays);
-  const body = [...section(w.learning, learning), ...section(w.known, known), ...section(w.others, others)];
+  const body = classroom
+    ? [...section(w.assigned, classroom.hymnIds), ...section(w.others, others.filter((id) => !classroom.hymnIds.includes(id)))]
+    : [...section(w.learning, learning), ...section(w.known, known), ...section(w.others, others)];
   return [
     w.heading,
     `${name.trim()} · ${fullDate(now, lang)}`,
+    ...(classroom ? [w.classroom(classroom.name, classroom.teacher)] : []),
     streak ? `🔥 ${w.streak(streak, best)}` : w.noStreak(best),
     '',
     ...(body.length ? body : [w.nothing]),

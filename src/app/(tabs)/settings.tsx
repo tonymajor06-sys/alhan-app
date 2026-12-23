@@ -20,6 +20,7 @@ import {
 import { toArabicDigits } from '@/data/coptic-calendar';
 import { prayerHours } from '@/data/prayer-hours';
 import { stSaints } from '@/data/st-saints';
+import { useJoined, useTeaching } from '@/hooks/use-classrooms';
 import { requestReminderPermission } from '@/notifications/feast-reminders';
 
 const strings = {
@@ -41,6 +42,11 @@ const strings = {
     look: 'Look',
     mySaints: 'Saints to be reminded of',
     prayerHours: 'Prayer of the Hours',
+    classroom: 'Classroom',
+    classroomRow: 'Make a classroom or see yours',
+    classroomHint: 'Teach hymns to a class: assign them and share one link with everybody',
+    classroomCount: (teach: number, joined: number) =>
+      [teach ? `${teach} you teach` : '', joined ? `${joined} you are in` : ''].filter(Boolean).join(' · '),
     prayerHoursOff: 'A reminder at the hours of the Agpeya you choose',
     prayerHoursOn: (names: string[]) => (names.length > 2 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(' and ')),
     mySaintsAll: 'Every saint with a Veneration',
@@ -81,6 +87,11 @@ const strings = {
     look: 'الشكل',
     mySaints: 'القديسون للتذكير',
     prayerHours: 'صلوات السواعي',
+    classroom: 'الفصل',
+    classroomRow: 'أنشئ فصلًا أو افتح فصولك',
+    classroomHint: 'علّم الألحان لفصل: اخترها وأرسل رابطًا واحدًا للجميع',
+    classroomCount: (teach: number, joined: number) =>
+      [teach ? `${toArabicDigits(teach)} تعلّمها` : '', joined ? `${toArabicDigits(joined)} أنت فيها` : ''].filter(Boolean).join(' · '),
     prayerHoursOff: 'تذكير في ساعات الأجبية التي تختارها',
     prayerHoursOn: (names: string[]) => (names.length > 2 ? `${names.slice(0, 2).join('، ')} و${toArabicDigits(names.length - 2)} غيرها` : names.join(' و')),
     mySaintsAll: 'كل قديس له تمجيد',
@@ -162,7 +173,7 @@ export default function SettingsScreen() {
     </Pressable>
   );
 
-  const linkRow = (label: string, href: '/support' | '/privacy' | '/downloads' | '/my-saints' | '/prayer-hours', first = false, hint?: string) => (
+  const linkRow = (label: string, href: '/support' | '/privacy' | '/downloads' | '/my-saints' | '/prayer-hours' | '/classroom', first = false, hint?: string) => (
     <Pressable
       onPress={() => router.push(href)}
       accessibilityRole="link"
@@ -209,6 +220,8 @@ export default function SettingsScreen() {
       : { main: t.sampleName, coptic: settings.titleStyle === 'both' ? SAMPLE_COPTIC : null };
 
   const kids = settings.kidMode;
+  const teaching = useTeaching();
+  const joined = useJoined();
   const chosenNames = settings.mySaints.filter((id) => stSaints[id]).map((id) => stSaints[id].name[lang]);
   const mySaintsHint =
     settings.saintRemindersFor === 'all' ? t.mySaintsAll : chosenNames.length ? t.mySaintsChosen(chosenNames) : t.mySaintsNone;
@@ -312,6 +325,8 @@ export default function SettingsScreen() {
           {switchRow(t.playNext, t.playNextHint, settings.playNext, () => updateSettings({ playNext: !settings.playNext }))}
         </View>
       )}
+
+      {section(t.classroom, <View style={styles.group}>{linkRow(t.classroomRow, '/classroom', true, t.classroomCount(teaching.length, joined.length) || t.classroomHint)}</View>)}
 
       {/* Phones only: the website sends no notifications */}
       {Platform.OS !== 'web'
