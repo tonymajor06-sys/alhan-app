@@ -179,6 +179,10 @@ export default function PresentScreen() {
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const onKey = (e: KeyboardEvent) => {
+      // The browser's own shortcuts (⌘F find, ⌘← back, Alt+Tab...) are left alone; with ⌘/Ctrl only + − 0 size the text
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.altKey || ((e.metaKey || e.ctrlKey) && !['+', '=', '-', '_', '0', 'Add', 'Subtract'].includes(e.key))) return;
       if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) go(1);
       else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) go(-1);
       else if (e.key === 'Home') setIndex(0);
@@ -266,7 +270,7 @@ export default function PresentScreen() {
   const baseFontSize = fitFontSize(texts, colWidth, stacked ? availHeight / numCols - 12 : availHeight);
   const fontSize = Math.max(12, Math.round(baseFontSize * scale));
   const lineHeight = Math.round(fontSize * 1.35);
-  const speakerColor = { deacon: colors.gold, people: colors.people, priest: colors.priest };
+  const speakerColor = { deacon: colors.gold, people: colors.people, priest: colors.priest, reader: colors.gold };
 
   if (!hymn) {
     return (

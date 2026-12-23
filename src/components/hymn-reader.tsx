@@ -478,7 +478,7 @@ export function HymnReader({
   };
   const columnSize = fontSize * 0.85;
   const columnText = { fontSize: columnSize, lineHeight: columnSize * 1.6 };
-  const speakerColor: Record<Speaker, string> = { deacon: colors.gold, people: colors.people, priest: colors.priest };
+  const speakerColor: Record<Speaker, string> = { deacon: colors.gold, people: colors.people, priest: colors.priest, reader: colors.gold };
   // ---------- Tap a word ----------
   // With "Tap a word" on, each Coptic word (in Coptic letters, or in English or Arabic letters when its line has as
   // many words as the Coptic one) opens its meaning from the Coptic dictionary

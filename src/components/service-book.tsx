@@ -178,7 +178,7 @@ export function ServiceBook({
 
   const columns = languages.length;
   const size = 20 * settings.textScale * (columns > 2 ? 0.72 : columns > 1 ? 0.8 : 0.9);
-  const speakerColor: Record<Speaker, string> = { deacon: colors.gold, people: colors.people, priest: colors.priest };
+  const speakerColor: Record<Speaker, string> = { deacon: colors.gold, people: colors.people, priest: colors.priest, reader: colors.gold };
   const columnStyle = (language: LanguageType) => [
     shared.hymnText,
     { fontSize: size, lineHeight: size * 1.55 },

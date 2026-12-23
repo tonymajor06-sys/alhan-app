@@ -340,25 +340,46 @@ export const withoutNumber = (title: string) => title.replace(/^\d+\.\s*/, '');
 export const splitVerses = (text: string) => text.split(/\n\s*\n/).filter((p) => p.trim());
 
 // A paragraph that is only a speaker's name ("Deacon:") is drawn in that speaker's color, like the service books
-export type Speaker = 'deacon' | 'people' | 'priest';
+// Every language's spelling must be here, or the label becomes a verse of its own and Side by Side puts every verse
+// after it next to the wrong one (2026-12-05: Tasbeha's "Pilaos:" and Orsozoxi's "بي لاؤس:" were missing, so 237
+// hymns were a verse off in Coptic in English and Arabic letters). Matched without case ("Esh-Sha'b:", "Esh-sha'b:").
+export type Speaker = 'deacon' | 'people' | 'priest' | 'reader';
 export const speakerLabels: Record<string, Speaker> = {
   'Deacon:': 'deacon',
   'People:': 'people',
   'Priest:': 'priest',
+  'Reader:': 'reader',
+  // Coptic
   'Ⲡⲓⲇⲓⲁⲕⲱⲛ:': 'deacon',
   'Ⲡⲓⲗⲁⲟⲥ:': 'people',
   'Ⲡⲓⲟⲩⲏⲃ:': 'priest',
+  'Ⲡⲓⲁⲛⲁⲅⲛⲱⲥⲧⲏⲥ:': 'reader',
+  // Coptic in English letters (the older spelling, then Tasbeha's)
   'Pi-diakon:': 'deacon',
   'Pi-laos:': 'people',
   'Pi-ouib:': 'priest',
+  'Pithiakon:': 'deacon',
+  'Pilaos:': 'people',
+  'Pioweeb:': 'priest',
+  'Pi-anaghnostees:': 'reader',
+  // Coptic in Arabic letters (Orsozoxi's)
+  'بيذياكون:': 'deacon',
+  'بي لاؤس:': 'people',
+  'بى أويب:': 'priest',
+  'بياناغنوستيس:': 'reader',
+  // Arabic, and English in Arabic letters
   'الشماس:': 'deacon',
   'الشعب:': 'people',
   'الكاهن:': 'priest',
+  'القارئ:': 'reader',
+  // Arabic in English letters
   'Esh-shammas:': 'deacon',
   "Esh-sha'b:": 'people',
   'El-kahin:': 'priest',
+  "El-qari':": 'reader',
 };
-export const speakerOf = (paragraph: string): Speaker | undefined => speakerLabels[paragraph.trim()];
+const speakerByLabel = new Map(Object.entries(speakerLabels).map(([label, speaker]) => [label.toLowerCase(), speaker]));
+export const speakerOf = (paragraph: string): Speaker | undefined => speakerByLabel.get(paragraph.trim().toLowerCase());
 
 // A verse, with the speaker label that introduces it kept on the line just above it
 export interface Verse {

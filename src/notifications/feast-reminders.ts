@@ -165,11 +165,17 @@ async function scheduleHourReminders(lang: AppLanguage, hours: Record<string, nu
   return chosen.length;
 }
 
-// Opens the page a tapped reminder points to, including when the tap launched the app
+// Opens the page a tapped reminder points to, including when the tap launched the app. Each tap opens its page once:
+// the last response is remembered, so a layout shown again would otherwise open it again.
+let openedResponse: string | null = null;
 export function useReminderNavigation() {
   const response = Notifications.useLastNotificationResponse();
   useEffect(() => {
-    const url = response?.notification.request.content.data?.url;
+    if (!response) return;
+    const key = `${response.notification.request.identifier}@${response.notification.date}`;
+    if (key === openedResponse) return;
+    openedResponse = key;
+    const url = response.notification.request.content.data?.url;
     if (typeof url === 'string') router.push(url as never);
   }, [response]);
 }

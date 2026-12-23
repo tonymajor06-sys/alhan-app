@@ -95,7 +95,7 @@ function wordInArabicUncached(word: string): string {
 }
 
 // Speaker labels stay labels, so they keep their colors
-const LABELS: Record<string, string> = { 'People:': 'الشعب:', 'Deacon:': 'الشماس:', 'Priest:': 'الكاهن:' };
+const LABELS: Record<string, string> = { 'People:': 'الشعب:', 'Deacon:': 'الشماس:', 'Priest:': 'الكاهن:', 'Reader:': 'القارئ:' };
 
 export function englishToArabic(text: string): string {
   return text
