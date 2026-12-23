@@ -9,8 +9,6 @@ import { splitTitle, titleLines } from '../data/hymn-titles';
 import { flattenHymns, Hymn, LanguageType } from '../data/hymns';
 import { hymnAcrossSeasons, hymnSlug, locateHymn, neighborHymns } from '../data/search';
 import { followAlong, PraiseKind } from '../data/follow-along';
-import { bookParts, isDoxologyConclusion, isPraisesBook, partKind, partKinds, serviceBook, withoutHidden } from '../data/service-book';
-import { BookColumns, BookHiding, FollowAlongSwitch, ServiceBook, ServiceBookContents } from './service-book';
 import { needsPreparing, prepareRecording, sendRecording } from '../hooks/send-recording';
 import { BusyPulse } from './busy-pulse';
 import { followStrings } from './follow-strings';
@@ -39,12 +37,13 @@ import {
 import { isFavorite, toggleFavorite, useFavorites } from '../hooks/use-favorites';
 import { isInAnyPlaylist, PlaylistItem, usePlaylists } from '../hooks/use-playlist';
 import { PlaylistPicker } from './playlist-picker';
-import { canPractise, PracticePanel } from './practice-panel';
+import { classroomWords } from './classroom-ui';
 import { practiceStrings } from './practice-strings';
 import { WordSheet } from './word-sheet';
+import { assignHymn, unassignHymn, useTeaching } from '../hooks/use-classrooms';
 import { markPractised, notePracticeDay, setLearnStatus, useLearning } from '../hooks/use-learning';
 import { TEXT_SCALE_MAX, TEXT_SCALE_MIN, updateSettings, useSettings } from '../hooks/use-settings';
-import { clearVerseTimings, lineAt, saveLineTimings, useLineTimings, useVerseTimings, verseAt, verseProgress } from '../hooks/use-verse-timings';
+import { lineAt, useLineTimings, useVerseTimings, verseAt, verseProgress } from '../hooks/use-verse-timings';
 import {
   ChipScroller,
   copticColumnNudge,
@@ -222,7 +221,9 @@ export function HymnReader({
   const acrossSeasons = hymnAcrossSeasons(hymn.id);
   const currentSeason = acrossSeasons.find((x) => x.hymn.id === hymn.id)?.season;
   // Which sheet is open: the language, the season, the language beside it, or the other tools
-  const [sheet, setSheet] = useState<'language' | 'season' | 'compare' | 'more' | null>(null);
+  const [sheet, setSheet] = useState<'language' | 'season' | 'compare' | 'more' | 'classroom' | null>(null);
+  // The classrooms this person teaches, to assign the hymn to from the ⋯ menu
+  const teaching = useTeaching();
   // iOS opens no share sheet while another sheet is still sliding away, so Share and Copy wait for More to close
   const afterSheet = useRef<(() => void) | null>(null);
   const runAfterSheet = () => {
@@ -256,74 +257,6 @@ export function HymnReader({
       const source = file ? audioSourceFor(file) : null;
       return file && source ? [{ hymnId: h.id, language, title: recordingTitle(titleLines(h, lang).main, file, language, lang), source, file }] : [];
     });
-  };
-
-  // ---------- Follow along ----------
-  // The switch opens the hymn out into its whole service on one page, the languages side by side (a third on a wide
-  // screen), with Contents to jump to any part; tapping a part makes it the hymn on this page, ▶ plays from it
-  const fullBook = useMemo(() => serviceBook(hymn.id, tonight), [hymn.id, tonight]);
-  // Midnight and Vesper Praises can leave out their Doxologies, Psalis, Lobsh and Expositions (chosen in Contents)
-  const praisesBook = isPraisesBook(hymn.id, tonight);
-  const followHidden = settings.followHidden;
-  const book = useMemo(
-    () => (praisesBook ? withoutHidden(fullBook, followHidden, hymn.id) : fullBook),
-    [praisesBook, fullBook, followHidden, hymn.id]
-  );
-  const bookHiding: BookHiding | undefined = praisesBook
-    ? {
-        kinds: partKinds.filter((k) => bookParts(fullBook).some((h) => partKind(h) === k)),
-        doxologies: bookParts(fullBook).filter((h) => partKind(h) === 'doxologies' && !isDoxologyConclusion(h)),
-        hidden: followHidden,
-        onToggle: (key) =>
-          updateSettings({ followHidden: followHidden.includes(key) ? followHidden.filter((k) => k !== key) : [...followHidden, key] }),
-      }
-    : undefined;
-  const following = settings.followAlong && book.length > 1;
-  const [contentsOpen, setContentsOpen] = useState(false);
-  const bookPositions = useRef<Record<string, number>>({});
-  // Its columns: the hymn's language, Side by Side's second, and a third if one was added; each can be changed, added
-  // or taken away from the Languages button (the first is the reader's own language, the second Side by Side's)
-  const thirdLanguage =
-    showSideBySide && settings.thirdLanguage && settings.thirdLanguage !== compareLanguage && compareOptions.some((l) => l.key === settings.thirdLanguage)
-      ? settings.thirdLanguage
-      : null;
-  const bookColumns: BookColumns = (() => {
-    const columns = [effectiveLanguage, ...(showSideBySide && compareLanguage ? [compareLanguage] : []), ...(thirdLanguage ? [thirdLanguage] : [])];
-    const unused = availableLanguages.map((l) => l.key).filter((l) => !columns.includes(l));
-    return {
-      columns,
-      options: columns.map(() => unused),
-      onSet: (column, language) => {
-        if (column === 0) setActiveLanguage(language);
-        else updateSettings(column === 1 ? { compareLanguage: language } : { thirdLanguage: language });
-      },
-      onAdd:
-        columns.length < 3 && unused.length
-          ? () => updateSettings(columns.length === 1 ? { sideBySide: true, compareLanguage: unused.includes('english') ? 'english' : unused[0] } : { thirdLanguage: unused[0] })
-          : undefined,
-      onRemove: (column) => {
-        const rest = columns.filter((_, c) => c !== column);
-        if (column === 0) setActiveLanguage(rest[0]);
-        updateSettings({ sideBySide: rest.length > 1, compareLanguage: rest[1] ?? settings.compareLanguage, thirdLanguage: rest[2] ?? null });
-      },
-    };
-  })();
-  const bookPlay = (part: Hymn) => {
-    const parts = bookParts(book);
-    const trackFor = (h: Hymn): QueueTrack | null => {
-      const order: LanguageType[] = [effectiveLanguage, 'coptic', lang === 'ar' ? 'arabic' : 'english', 'arabic', 'english'];
-      const version = order.map((l) => h.versions.find((v) => v.language === l && v.audio)).find(Boolean) ?? h.versions.find((v) => v.audio);
-      const source = version?.audio ? audioSourceFor(version.audio) : null;
-      return version?.audio && source
-        ? { hymnId: h.id, language: version.language, title: recordingTitle(titleLines(h, lang).main, version.audio, version.language, lang), source, file: version.audio }
-        : null;
-    };
-    const from = parts.indexOf(part);
-    const queued = (settings.playNext ? parts.slice(from) : [part]).map(trackFor).filter((tr): tr is QueueTrack => !!tr);
-    if (!queued.length) return;
-    pressFeedback();
-    playQueue(queued);
-    if (part.id !== hymn.id) openNeighbor(part);
   };
 
   const toggleReaderAudio = () => {
@@ -561,12 +494,9 @@ export function HymnReader({
     // Listening in Learn counts toward the streak, whatever the hymn
     if (learning) notePracticeDay();
   }, [readerIsCurrent, status.playing, hymn.id, learning]);
-  // The verse Practice records: the last one tapped (the first until then)
-  const [practiceVerse, setPracticeVerse] = useState(0);
-  const [marks, setMarks] = useState<number[] | null>(null); // line starts tapped so far while marking, in order
   const [loopVerse, setLoopVerse] = useState<number | null>(null);
   const [followed, setFollowed] = useState<number | null>(null);
-  // Every line of the text, verse by verse: marking goes through them one by one
+  // Every line of the text, verse by verse
   const verseLines = verses.map((v) => v.text.split('\n'));
   const lineStarts = verseLines.reduce<number[]>((all, lines, v) => [...all, v ? all[v - 1] + verseLines[v - 1].length : 0], []);
   const lineCount = verseLines.reduce((n, lines) => n + lines.length, 0);
@@ -575,10 +505,11 @@ export function HymnReader({
     while (v + 1 < verseLines.length && lineStarts[v + 1] <= k) v++;
     return { verse: v, line: k - lineStarts[v] };
   };
-  // While marking, a verse starts where its first line was marked
-  const markedVerses = marks ? verseLines.map((_, v) => marks[lineStarts[v]]).filter((x) => x !== undefined) : null;
-  const liveTimes = markedVerses ?? timings;
-  // Line times marked in the language being read; another language's lines are timed by their share of the verse
+  // In Learn, the line tapped lights up, and each tap on it moves the light down a line (2026-12-23, the owner's
+  // request): it stays where the reader puts it, whatever the recording is doing
+  const [picked, setPicked] = useState<{ verse: number; line: number } | null>(null);
+  const pickedLine = learning ? picked : null;
+  // Line times kept from before, in the language being read; another language's lines are timed by their share
   const lineTimes = useLineTimings(currentAudio);
   const ownLines = lineTimes?.language === effectiveLanguage ? lineTimes.lines : null;
   const timesOfLines = (v: number) => (ownLines?.[v]?.length && ownLines[v].length <= verseLines[v].length ? ownLines[v] : null);
@@ -586,47 +517,37 @@ export function HymnReader({
   // learning mode, and a verse can be tapped to jump to it
   const autoFollow = !learning && readerIsCurrent && !!timings;
   const versesTappable = learning || autoFollow;
-  const sungVerse = versesTappable && readerIsCurrent && liveTimes ? verseAt(liveTimes, status.currentTime) : -1;
-  const markingLine = marks && marks.length ? lineOf(marks.length - 1) : null;
-  const highlighted = learning
-    ? marks
-      ? (markingLine?.verse ?? null)
-      : sungVerse >= 0
+  const sungVerse = versesTappable && readerIsCurrent && timings ? verseAt(timings, status.currentTime) : -1;
+  const highlighted = pickedLine
+    ? pickedLine.verse
+    : learning
+      ? sungVerse >= 0
         ? sungVerse
         : followed
-    : autoFollow && sungVerse >= 0
-      ? sungVerse
-      : null;
+      : autoFollow && sungVerse >= 0
+        ? sungVerse
+        : null;
 
-  // Keep the verse being sung in view
+  // Keep the verse being sung (or the line picked) in view
   const scrollRef = useRef<ScrollView>(null);
   const textCardY = useRef(0);
   const verseY = useRef<number[]>([]);
   const scrollY = useRef(0);
-  // Follow along opens at the verse being read: the one being sung, else the first one at the top of the screen
-  // (worked out as the switch is turned on, from where the page was)
-  const [bookStart, setBookStart] = useState(0);
-  const followFromHere = () => {
-    const top = scrollY.current - textCardY.current + 60;
-    const reading = verseY.current.findLastIndex((y) => y !== undefined && y <= top);
-    setBookStart(sungVerse >= 0 ? sungVerse : Math.max(0, reading));
-  };
+  const inView = pickedLine ? pickedLine.verse : sungVerse;
   useEffect(() => {
-    if (sungVerse < 0 || verseY.current[sungVerse] === undefined) return;
-    scrollRef.current?.scrollTo({ y: Math.max(0, textCardY.current + verseY.current[sungVerse] - 140), animated: true });
-  }, [sungVerse]);
+    if (inView < 0 || verseY.current[inView] === undefined) return;
+    scrollRef.current?.scrollTo({ y: Math.max(0, textCardY.current + verseY.current[inView] - 140), animated: true });
+  }, [inView]);
 
   // Repeat one verse: jump back to its start whenever the next verse begins
   useEffect(() => {
-    if (!learning || loopVerse === null || !readerIsCurrent || !timings || marks) return;
+    if (!learning || loopVerse === null || !readerIsCurrent || !timings) return;
     const start = timings[loopVerse];
     const end = timings[loopVerse + 1] ?? status.duration - 0.4;
     if (start !== undefined && end > start && status.currentTime >= end - 0.1) seekTo(start);
-  }, [learning, loopVerse, readerIsCurrent, timings, marks, status.currentTime, status.duration]);
+  }, [learning, loopVerse, readerIsCurrent, timings, status.currentTime, status.duration]);
 
   const tapVerse = (i: number) => {
-    if (marks) return;
-    setPracticeVerse(i);
     if (timings?.[i] !== undefined && currentAudio) {
       if (!readerIsCurrent) toggleReaderAudio();
       seekTo(timings[i]);
@@ -636,98 +557,54 @@ export function HymnReader({
     }
   };
 
-  const startMarking = () => {
-    setLoopVerse(null);
-    setMarks([]);
-    if (readerIsCurrent) {
-      seekTo(0);
-      if (!status.playing) togglePlay();
-    } else {
-      toggleReaderAudio();
-    }
-  };
-
-  const finishMarking = (times: number[]) => {
-    if (currentAudio && times.length > 0)
-      saveLineTimings(
-        currentAudio,
-        effectiveLanguage,
-        verseLines.map((lines, v) => times.slice(lineStarts[v], lineStarts[v] + lines.length))
-      );
-    setMarks(null);
-  };
-
-  // Line k starts now. Tapping a line further on gives the lines skipped times spread evenly up to it; tapping one
-  // already marked marks it again, and the ones after it again as they come.
-  const markLine = (k: number) => {
-    if (!marks || !readerIsCurrent) return;
-    const now = Math.round(status.currentTime * 10) / 10;
-    const next = marks.slice(0, k);
-    const from = next.at(-1) ?? 0;
-    const skipped = k - next.length;
-    for (let j = 1; j <= skipped; j++) next.push(Math.round((from + ((now - from) * j) / (skipped + 1)) * 10) / 10);
-    next.push(now);
-    if (next.length >= lineCount) finishMarking(next);
-    else setMarks(next);
-  };
-  const markNextLine = () => marks && markLine(marks.length);
-  // Back a line: its mark is taken away and the recording goes back to the line before, to mark it again
-  const unmarkLine = () => {
-    if (!marks?.length) return;
-    const next = marks.slice(0, -1);
-    setMarks(next);
-    seekTo(Math.max(0, (next.at(-1) ?? 0) - 0.5));
-  };
-
-  // Jump to a line: its own time when the lines are marked, else its verse
+  // Jump to a line: its own time when the lines are timed, else its verse
   const playFrom = (time: number) => {
     if (!readerIsCurrent) toggleReaderAudio();
     else if (!status.playing) togglePlay();
     seekTo(time);
   };
+  // The time a line starts, when it is known: its own, or its verse's for a verse's first line
+  const lineTime = (v: number, l: number) => timesOfLines(v)?.[l] ?? (l === 0 ? timings?.[v] : undefined);
   const tapLine = (v: number, l: number) => {
-    if (marks) return markLine(lineStarts[v] + l);
+    if (learning) {
+      // The line lit already: the light goes down to the next one
+      if (picked && picked.verse === v && picked.line === l) {
+        const k = lineStarts[v] + l + 1;
+        if (k < lineCount) setPicked(lineOf(k));
+        return;
+      }
+      setPicked({ verse: v, line: l });
+      const time = lineTime(v, l);
+      if (time !== undefined && currentAudio) {
+        if (loopVerse !== null) setLoopVerse(v);
+        playFrom(time);
+      }
+      return;
+    }
     const time = timesOfLines(v)?.[l];
     if (time === undefined || !currentAudio) return tapVerse(v);
-    setPracticeVerse(v);
-    if (loopVerse !== null) setLoopVerse(v);
     playFrom(time);
   };
+  const tapVerseRow = (i: number) => (learning ? tapLine(i, picked?.verse === i ? picked.line : 0) : tapVerse(i));
 
-  const practiceRange = timings
-    ? { start: timings[Math.min(practiceVerse, timings.length - 1)] ?? 0, end: timings[practiceVerse + 1] ?? null }
-    : { start: 0, end: null };
-  const playPracticeOriginal = () => {
-    if (!currentAudio) return;
-    if (!readerIsCurrent) toggleReaderAudio();
-    else if (!status.playing) togglePlay();
-    seekTo(practiceRange.start);
-  };
-
-  const sendTimings = () => {
-    if (!currentAudio || !timings) return;
-    const lines = lineTimes ? `\nlines (${lineTimes.language}): ${JSON.stringify(lineTimes.lines)}` : '';
-    Share.share({ message: `${hymn.id}\n'${currentAudio}': [${timings.join(', ')}],${lines}` }).catch(() => {});
-  };
-
-  // Only the line being sung lights up, never its whole verse: the line being marked, the line whose marked time has
-  // come, or (lines not marked) the line its share of the verse's time has reached. The column beside it goes by share.
+  // Only the line being sung lights up, never its whole verse: the line picked in Learn, the line whose time has
+  // come, or (lines not timed) the line its share of the verse's time has reached. The column beside it goes by share.
   // Only a verse tapped in a recording without verse times lights up whole.
   const lineProgress =
-    !marks && readerIsCurrent && liveTimes && sungVerse >= 0 && highlighted === sungVerse
-      ? verseProgress(liveTimes, sungVerse, status.currentTime, status.duration)
+    !pickedLine && readerIsCurrent && timings && sungVerse >= 0 && highlighted === sungVerse
+      ? verseProgress(timings, sungVerse, status.currentTime, status.duration)
       : null;
   const ownLineTimes = lineProgress !== null ? timesOfLines(sungVerse) : null;
-  const sungLine: { verse: number; line: number } | null = markingLine
-    ? markingLine
+  const sungLine: { verse: number; line: number } | null = pickedLine
+    ? pickedLine
     : lineProgress !== null
       ? { verse: sungVerse, line: ownLineTimes ? Math.max(0, verseAt(ownLineTimes, status.currentTime)) : lineAt(verseLines[sungVerse] ?? [], lineProgress) }
       : null;
   const mainLine = (i: number): LineMark => (sungLine?.verse === i ? { line: sungLine.line } : null);
   const besideLine = (i: number): LineMark => (i === highlighted && lineProgress !== null ? { progress: lineProgress } : null);
-  const learnVerseStyle = (i: number) => [styles.learnVerse, i === highlighted && !marks && lineProgress === null && styles.learnVerseActive];
+  const learnVerseStyle = (i: number) => [styles.learnVerse, i === highlighted && !pickedLine && lineProgress === null && styles.learnVerseActive];
 
-  // Keyboards (the website): → or Space marks the next line while marking, else goes to the next line; ← goes back
+  // Keyboards (the website): → ↓ or Space go to the next line, ← ↑ back a line
   useEffect(() => {
     if (Platform.OS !== 'web' || !learning) return;
     const onKey = (e: KeyboardEvent) => {
@@ -737,15 +614,12 @@ export function HymnReader({
       const back = ['ArrowLeft', 'ArrowUp', 'Backspace'].includes(e.key);
       if (!forward && !back) return;
       e.preventDefault();
-      if (marks) return forward ? markNextLine() : unmarkLine();
-      const here = sungLine ?? { verse: Math.max(0, sungVerse), line: -1 };
-      const target = lineOf(Math.min(lineCount - 1, Math.max(0, lineStarts[here.verse] + here.line + (forward ? 1 : here.line < 0 ? 0 : -1))));
-      tapLine(target.verse, target.line);
+      const here = sungLine ? lineStarts[sungLine.verse] + sungLine.line : -1;
+      setPicked(lineOf(Math.min(lineCount - 1, Math.max(0, here + (forward ? 1 : -1)))));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
-
 
   const actionChip = (label: string, onPress: () => void, active = false) => (
     <Pressable
@@ -802,8 +676,6 @@ export function HymnReader({
               </Text>
             </Pressable>
           ) : null}
-
-          {book.length > 1 ? <FollowAlongSwitch lang={lang} onTurnOn={followFromHere} /> : null}
 
           {currentAudio ? (
             <Pressable
@@ -922,6 +794,29 @@ export function HymnReader({
             />
           ))}
         </Sheet>
+        <Sheet visible={sheet === 'classroom'} title={classroomWords[lang].addToClassroom} rtl={isRTL} onClose={() => setSheet(null)} onClosed={runAfterSheet}>
+          {teaching.map((room) => {
+            const assigned = room.items.some((i) => i.hymnId === hymn.id);
+            return (
+              <SheetRow
+                key={room.id}
+                rtl={isRTL}
+                label={room.name || classroomWords[lang].title}
+                selected={assigned}
+                onPress={() => {
+                  tapFeedback();
+                  if (assigned) unassignHymn(room.id, hymn.id);
+                  else assignHymn(room.id, { hymnId: hymn.id, language: currentAudio ? audioLanguage : effectiveLanguage });
+                }}
+              />
+            );
+          })}
+          <SheetRow
+            rtl={isRTL}
+            label={classroomWords[lang].makeOne}
+            onPress={() => closeSheetThen(() => router.push('/classroom'))}
+          />
+        </Sheet>
         <Sheet visible={sheet === 'more'} title={t.more} rtl={isRTL} onClose={() => setSheet(null)} onClosed={runAfterSheet}>
           {compareOptions.length > 0 ? (
             <SheetRow
@@ -955,7 +850,13 @@ export function HymnReader({
           ) : null}
           <SheetRow
             rtl={isRTL}
-            label={learnStatus === 'known' ? p.knowIt : p.addToLearn}
+            label={classroomWords[lang].addToClassroom}
+            onPress={() => closeSheetThen(() => setSheet('classroom'))}
+            end={<Text style={styles.sheetCheck}>{teaching.some((c) => c.items.some((i) => i.hymnId === hymn.id)) ? '✓' : ''}</Text>}
+          />
+          <SheetRow
+            rtl={isRTL}
+            label={p.addToLearn}
             onPress={() => setLearnStatus(hymn.id, learnStatus ? null : 'learning')}
             end={<Text style={styles.sheetCheck}>{learnStatus ? '✓' : ''}</Text>}
           />
@@ -1088,58 +989,12 @@ export function HymnReader({
                     actionChip(`${isRTL ? String(rate).replace('.', '٫') : rate}×`, () => setPlaybackRate(rate), queue.rate === rate)
                   )}
                 </View>
-                {marks ? (
-                  <>
-                    <Text style={[styles.learnHint, textAlign]}>{t.markingProgress(Math.min(marks.length + 1, lineCount), lineCount)}</Text>
-                    <Pressable
-                      onPress={markNextLine}
-                      disabled={!readerIsCurrent}
-                      accessibilityRole="button"
-                      style={({ pressed }) => [styles.markButton, pressed && styles.pressed, !readerIsCurrent && styles.disabled]}>
-                      <Text style={styles.markButtonText}>{marks.length === 0 ? t.markStart : t.markNext}</Text>
-                    </Pressable>
-                    <View style={[styles.learnRow, rowDirection]}>
-                      {marks.length ? actionChip(p.backLine, unmarkLine) : null}
-                      {actionChip(t.markDone, () => finishMarking(marks))}
-                    </View>
-                    <Text style={[styles.learnHint, textAlign]}>{Platform.OS === 'web' ? p.markHintKeys : p.markHint}</Text>
-                  </>
-                ) : (
-                  <>
-                    <Text style={[styles.learnHint, textAlign]}>{timings ? t.learnReady : t.learnHint}</Text>
-                    <View style={[styles.learnRow, rowDirection]}>
-                      {timings
-                        ? actionChip(
-                            t.repeatVerse,
-                            () => setLoopVerse(loopVerse === null ? Math.max(0, sungVerse) : null),
-                            loopVerse !== null
-                          )
-                        : null}
-                      {actionChip(timings ? t.remarkVerses : t.markVerses, startMarking)}
-                    </View>
-                    {timings ? (
-                      <View style={[styles.learnRow, rowDirection]}>
-                        {actionChip(t.sendMarks, sendTimings)}
-                        {currentAudio ? actionChip(t.clearMarks, () => clearVerseTimings(currentAudio)) : null}
-                      </View>
-                    ) : null}
-                    <View style={[styles.learnRow, rowDirection]}>
-                      {actionChip(p.addToLearn, () => setLearnStatus(hymn.id, learnStatus === 'learning' ? null : 'learning'), learnStatus === 'learning')}
-                      {actionChip(p.knowIt, () => setLearnStatus(hymn.id, learnStatus === 'known' ? null : 'known'), learnStatus === 'known')}
-                    </View>
-                    {canPractise ? (
-                      <PracticePanel
-                        key={timings ? practiceVerse : 'whole'}
-                        lang={lang}
-                        hymnId={hymn.id}
-                        verse={timings ? Math.min(practiceVerse, timings.length - 1) : null}
-                        range={practiceRange}
-                        isCurrent={readerIsCurrent}
-                        playOriginal={playPracticeOriginal}
-                      />
-                    ) : null}
-                  </>
-                )}
+                <Text style={[styles.learnHint, textAlign]}>{t.learnTap}</Text>
+                {timings ? (
+                  <View style={[styles.learnRow, rowDirection]}>
+                    {actionChip(t.repeatVerse, () => setLoopVerse(loopVerse === null ? Math.max(0, pickedLine?.verse ?? sungVerse) : null), loopVerse !== null)}
+                  </View>
+                ) : null}
               </View>
             ) : null}
 
@@ -1202,22 +1057,6 @@ export function HymnReader({
           </View>
         ) : null}
 
-        {following ? (
-          <ServiceBook
-            book={book}
-            currentId={hymn.id}
-            playingId={nowPlaying?.hymnId}
-            languages={bookColumns.columns}
-            lang={lang}
-            scrollRef={scrollRef}
-            startVerse={bookStart}
-            sungVerse={sungVerse}
-            onPlace={(id, y) => (bookPositions.current[id] = y)}
-            onSelect={openNeighbor}
-            onPlay={bookPlay}
-          />
-        ) : (
-        <>
         <View style={styles.textCard} onLayout={(e) => (textCardY.current = e.nativeEvent.layout.y)}>
           <View style={[styles.textCardHeader, rowDirection]}>
             <Pressable
@@ -1244,7 +1083,7 @@ export function HymnReader({
               <Pressable
                 key={i}
                 disabled={!versesTappable}
-                onPress={() => tapVerse(i)}
+                onPress={() => tapVerseRow(i)}
                 onLayout={(e) => (verseY.current[i] = e.nativeEvent.layout.y)}
                 style={[styles.verseRow, rowDirection, i > 0 && styles.verseRowDivider, versesTappable && learnVerseStyle(i)]}>
                 <Text selectable={!versesTappable && !wordMode} style={[styles.hymnText, styles.verseColumn, columnText, columnStyle(effectiveLanguage)]}>
@@ -1261,7 +1100,7 @@ export function HymnReader({
             verses.map((verse, i) => (
               <Pressable
                 key={i}
-                onPress={() => tapVerse(i)}
+                onPress={() => tapVerseRow(i)}
                 onLayout={(e) => (verseY.current[i] = e.nativeEvent.layout.y)}
                 style={learnVerseStyle(i)}>
                 <Text
@@ -1340,33 +1179,13 @@ export function HymnReader({
             ) : null}
           </View>
         ) : null}
-        </>
-        )}
-
-        {!following && (previous || next) ? (
+        {previous || next ? (
           <View style={[styles.hymnNav, rowDirection]}>
             {navButton(previous, t.previousHymn, isRTL ? '›' : '‹', isRTL)}
             {navButton(next, t.nextHymn, isRTL ? '‹' : '›', !isRTL)}
           </View>
         ) : null}
       </ScreenShell>
-      {following ? (
-        <ServiceBookContents
-          book={book}
-          currentId={hymn.id}
-          lang={lang}
-          open={contentsOpen}
-          onOpen={() => setContentsOpen(true)}
-          onClose={() => setContentsOpen(false)}
-          onJump={(id) => {
-            setContentsOpen(false);
-            const y = bookPositions.current[id];
-            if (y !== undefined) scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
-          }}
-          columns={bookColumns}
-          hiding={bookHiding}
-        />
-      ) : null}
     </View>
   );
 }

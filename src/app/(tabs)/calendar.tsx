@@ -4,7 +4,7 @@ import { Alert, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MiniPlayer, Sheet } from '@/components/alhan-ui';
-import { pressFeedback, tapFeedback } from '@/components/haptics';
+import { tapFeedback } from '@/components/haptics';
 import { SaintCards, useSaintCards } from '@/components/saint-day';
 import { SectionHeader } from '@/components/lists';
 import { StatusBarBlur } from '@/components/status-bar-blur';
@@ -55,8 +55,6 @@ const strings = {
     remindersOn: 'On · the evening before each feast and fast',
     remindersOff: 'Off · tap to get a reminder the evening before',
     remindersDenied: 'Notifications are turned off for Coptic Psalmody. You can allow them in Settings.',
-    holdHint: 'Tap a day to see what is on it · hold it to follow its praises',
-    followAlong: 'Follow along',
   },
   ar: {
     title: 'التقويم القبطي',
@@ -80,15 +78,12 @@ const strings = {
     remindersOn: 'مفعّل · مساء اليوم السابق لكل عيد وصوم',
     remindersOff: 'متوقف · اضغط لتصلك رسالة تذكير مساء اليوم السابق',
     remindersDenied: 'الإشعارات متوقفة لتطبيق التسبحة القبطية. يمكنك السماح بها من الإعدادات.',
-    holdHint: 'اضغط على يوم لترى ما فيه · اضغط مطولاً لتتابع تسبحته',
-    followAlong: 'تتبع التسبحة',
   },
 };
 
 // Switches to the Hymns tab, on that season's page
 const openSeasonHymns = (seasonId: string) => router.navigate({ pathname: '/hymns/[season]', params: { season: seasonId } });
 // Holding a day opens its praises in the order they are prayed (the night before it: Saturday night is Sunday's)
-const followDay = (jdn: number) => router.push({ pathname: '/follow/[kind]', params: { kind: 'midnight', night: String(jdn) } });
 
 // A month as one number counting Coptic months from year 0, so moving a month is +1 or -1
 const monthIndexOf = (jdn: number) => {
@@ -240,11 +235,6 @@ export default function CalendarScreen() {
               const isSelected = jdn === selected;
               const c = jdnToCoptic(jdn);
               const saintDay = hasSaints(c.month, c.day);
-              const follow = () => {
-                pressFeedback();
-                setSelected(jdn);
-                followDay(jdn);
-              };
               return (
                 <Pressable
                   key={jdn}
@@ -252,16 +242,6 @@ export default function CalendarScreen() {
                     tapFeedback();
                     setSelected(jdn);
                   }}
-                  onLongPress={follow}
-                  {...(Platform.OS === 'web'
-                    ? {
-                        onContextMenu: (e: any) => {
-                          e.preventDefault?.();
-                          follow();
-                        },
-                      }
-                    : {})}
-                  accessibilityHint={t.holdHint}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
                   accessibilityLabel={`${formatCopticDate(jdn, lang)}${ev ? `, ${ev.name[lang]}` : ''}`}
@@ -351,18 +331,11 @@ export default function CalendarScreen() {
           </View>
           <View style={[styles.cardActions, rowDirection]}>
             <Pressable
-              onPress={() => followDay(selected)}
-              accessibilityRole="button"
-              accessibilityLabel={t.followAlong}
-              style={({ pressed }) => [styles.primaryButton, styles.cardActionBtn, pressed && styles.pressed]}>
-              <Text style={styles.primaryButtonText}>📖 {t.followAlong}</Text>
-            </Pressable>
-            <Pressable
               onPress={() => openSeasonHymns(selectedInfo.current?.seasonId ?? 'annual')}
               accessibilityRole="button"
               accessibilityLabel={t.openHymns}
-              style={({ pressed }) => [styles.secondaryButton, styles.cardActionBtn, pressed && styles.pressed]}>
-              <Text style={styles.secondaryButtonText}>♫ {t.openHymns}</Text>
+              style={({ pressed }) => [styles.primaryButton, styles.cardActionBtn, pressed && styles.pressed]}>
+              <Text style={styles.primaryButtonText}>♫ {t.openHymns}</Text>
             </Pressable>
           </View>
         </View>

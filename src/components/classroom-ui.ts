@@ -50,6 +50,9 @@ const en = {
     notYet: 'not played yet',
     leave: 'Leave this classroom',
     unreadable: 'This classroom link could not be read. Ask your teacher to send it again.',
+    // A hymn's ⋯ menu
+    addToClassroom: '🎓 Add to a classroom',
+    makeOne: '+ Make a classroom',
     // Class codes
     codeTitle: 'Class code',
     getCode: 'Get a class code',
@@ -118,6 +121,9 @@ const ar: typeof en = {
     notYet: 'لم يُشغَّل بعد',
     leave: 'اخرج من هذا الفصل',
     unreadable: 'تعذّرت قراءة رابط الفصل. اطلب من معلّمك أن يرسله مرة أخرى.',
+    // A hymn's ⋯ menu
+    addToClassroom: '🎓 أضف إلى فصل',
+    makeOne: '+ أنشئ فصلًا',
     // Class codes
     codeTitle: 'رمز الفصل',
     getCode: 'احصل على رمز للفصل',

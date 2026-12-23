@@ -142,6 +142,7 @@ export const strings = {
     learnHint:
       'Tap “Mark lines”, play the recording and tap each line as it begins (or the button). After that the line being sung lights up, and you can tap a line to jump to it, or repeat its verse.',
     learnReady: 'Tap a line to jump to it.',
+    learnTap: 'Tap a line to light it up, then tap it again to go down to the next line.',
     markingProgress: (n: number, total: number) => `Line ${n} of ${total}`,
     getApp: 'Get the Coptic Psalmody app',
     notFound: 'This hymn could not be found.',
@@ -287,6 +288,7 @@ export const strings = {
     learnHint:
       'اضغط «حدّد الأسطر» وشغّل التسجيل واضغط على كل سطر عند بدايته (أو على الزر). بعد ذلك يُضاء السطر الذي يُرتّل، ويمكنك الضغط على أي سطر للانتقال إليه، أو تكرار مقطعه.',
     learnReady: 'اضغط على أي سطر للانتقال إليه.',
+    learnTap: 'اضغط على أي سطر ليُضاء، ثم اضغط عليه مرة أخرى للنزول إلى السطر التالي.',
     markingProgress: (n: number, total: number) => `السطر ${n} من ${total}`,
     getApp: 'حمّل تطبيق التسبحة القبطية',
     notFound: 'لم يتم العثور على هذا اللحن.',

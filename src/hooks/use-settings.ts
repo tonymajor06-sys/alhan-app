@@ -34,13 +34,6 @@ export interface Settings {
   theme: ThemeChoice;
   // The language a hymn opens in; null follows the app language (Coptic in English, Arabic in Arabic)
   hymnLanguage: LanguageType | null;
-  // Follow along: the hymn reader shows the whole service on one page, as in Spirit & Truth (see service-book.tsx)
-  followAlong: boolean;
-  // Follow along's third column (with Side by Side's two), or null for two
-  thirdLanguage: LanguageType | null;
-  // What Follow along leaves out of Midnight and Vesper Praises: whole kinds ('doxologies', 'psalis', 'lobsh',
-  // 'expositions') and single doxologies by id (see service-book.ts)
-  followHidden: string[];
   // Kids mode: a simpler Home with Kids Corner (Bible stories and quizzes for children) and fewer settings
   kidMode: boolean;
 }
@@ -65,9 +58,6 @@ const loadSettings = (): Settings => {
     titleStyle: 'both',
     theme: 'system',
     hymnLanguage: null,
-    followAlong: false,
-    thirdLanguage: null,
-    followHidden: [],
     kidMode: false,
   };
   try {
